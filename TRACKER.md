@@ -184,7 +184,7 @@
 - [ ] Query speed: time per search
 - [ ] Index size per hour of video
 - [ ] Run everything on GPU and on CPU
-- [ ] Test a 1-hour video end to end on the RTX 3050 without crashing
+- [x] Test a 1-hour video end to end on the available RTX 4050. The RTX 3050 target has no measurement from this run.
 - [ ] Save results in `benchmarks/results/`
 - [x] Add a CPU test with a tiny video to CI
 - [x] Test coverage on core modules
@@ -221,6 +221,7 @@
 |---|---|---|---|---|
 | 2026-11-05 | 1 | Peak GPU memory, CLIP stage | RTX 3050 4GB | ~1.4 GB (fp16) |
 | 2026-11-06 | 2 | Peak GPU memory, Whisper stage | RTX 3050 4GB | ~500 MB (int8) |
+| 2026-11-29 | 5 | One-hour movie indexing and hybrid search | RTX 4050 Laptop GPU | 10m 12s indexing, 3.67s search, 1.73 GiB peak sampled device VRAM, 3.55 GiB peak sampled RAM, 2.43 MiB index |
 | | | Scene detection time per hour of video | | |
 | | | Whisper time per hour of video | RTX 3050 4GB | |
 | | | Search time per query | | |

@@ -1,0 +1,47 @@
+{
+  "device": "cuda",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python_version": "3.12.16",
+  "torch_version": "2.11.0+cu128",
+  "gpu": "NVIDIA GeForce RTX 4050 Laptop GPU",
+  "video_hours": 1.0000333333333333,
+  "newly_indexed_video_hours": 1.0000333333333333,
+  "indexing": {
+    "scenes": {
+      "seconds": 99.44670109986328,
+      "seconds_per_video_hour": 99.44338632031926,
+      "peak_ram_bytes": 909520896,
+      "peak_device_vram_bytes": 1112014848
+    },
+    "visual": {
+      "seconds": 136.73635570006445,
+      "seconds_per_video_hour": 136.73179797346535,
+      "peak_ram_bytes": 1782890496,
+      "peak_device_vram_bytes": 1858600960
+    },
+    "speech": {
+      "seconds": 369.77908020000905,
+      "seconds_per_video_hour": 369.766754641521,
+      "peak_ram_bytes": 3807281152,
+      "peak_device_vram_bytes": 1443364864
+    },
+    "text": {
+      "seconds": 6.1318211001344025,
+      "seconds_per_video_hour": 6.131616712910639,
+      "peak_ram_bytes": 1872994304,
+      "peak_device_vram_bytes": 1166540800
+    },
+    "store": {
+      "seconds": 0.06949359993450344,
+      "seconds_per_video_hour": 0.06949128355838483,
+      "peak_ram_bytes": null,
+      "peak_device_vram_bytes": null
+    }
+  },
+  "peak_ram_bytes": 3807281152,
+  "peak_device_vram_bytes": 1858600960,
+  "index_bytes": 2544046,
+  "index_bytes_per_video_hour": 2543961.20129329,
+  "query_seconds": 3.6738394999410957,
+  "matches_returned": 1
+}
