@@ -201,6 +201,8 @@ def iter_frames_at_times(
             base = float(stream.time_base)
             origin = stream.start_time or 0
             fps = float(stream.average_rate or stream.base_rate or 25)
+            # A container can end slightly after its last video frame.
+            end_tolerance = max(0.25, 2 / fps)
             frames = iter(container.decode(stream))
             previous = current = None
             previous_time = current_time = 0.0
@@ -223,7 +225,7 @@ def iter_frames_at_times(
                     previous, previous_time = current, current_time
                     current, current_time = frame, (frame.pts - origin) * base
 
-                if current is None or current_time < target - 2 / fps:
+                if current is None or current_time < target - end_tolerance:
                     raise InvalidVideoError(str(path), f"Failed to decode frame at {target:.2f}s")
                 if previous is not None and abs(previous_time - target) < abs(
                     current_time - target

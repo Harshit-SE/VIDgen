@@ -105,6 +105,13 @@ def test_iter_frames_at_times_supports_backward_seek(sample_video: Path) -> None
     assert earlier.mean() < later.mean() < last.mean()
 
 
+def test_iter_frames_at_times_allows_container_tail_padding(sample_video: Path) -> None:
+    last, padded = iter_frames_at_times(sample_video, [0.97, 1.12])
+    np.testing.assert_array_equal(last, padded)
+    with pytest.raises(InvalidVideoError, match="Failed to decode"):
+        list(iter_frames_at_times(sample_video, [1.4]))
+
+
 def test_extract_audio_missing_video() -> None:
     """Test that extract_audio raises VideoNotFoundError for non-existent video."""
     with pytest.raises(VideoNotFoundError):
