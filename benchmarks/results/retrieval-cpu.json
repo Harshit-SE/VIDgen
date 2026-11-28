@@ -1,0 +1,527 @@
+{
+  "device": "cpu",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python_version": "3.12.16",
+  "torch_version": "2.11.0+cu128",
+  "gpu": null,
+  "video_hours": 0.9268274074074074,
+  "newly_indexed_video_hours": 0.9268274074074074,
+  "indexing": {
+    "scenes": {
+      "seconds": 49.12277779984288,
+      "seconds_per_video_hour": 53.000998251932224,
+      "peak_ram_bytes": 1564532736,
+      "peak_device_vram_bytes": null
+    },
+    "visual": {
+      "seconds": 170.18169859983027,
+      "seconds_per_video_hour": 183.61746452435577,
+      "peak_ram_bytes": 2058211328,
+      "peak_device_vram_bytes": null
+    },
+    "speech": {
+      "seconds": 66.63024580013007,
+      "seconds_per_video_hour": 71.89067270519469,
+      "peak_ram_bytes": 2227634176,
+      "peak_device_vram_bytes": null
+    },
+    "text": {
+      "seconds": 2.65420260024257,
+      "seconds_per_video_hour": 2.863750660618797,
+      "peak_ram_bytes": 1502605312,
+      "peak_device_vram_bytes": null
+    },
+    "store": {
+      "seconds": 0.24869640008546412,
+      "seconds_per_video_hour": 0.2683308651619795,
+      "peak_ram_bytes": null,
+      "peak_device_vram_bytes": null
+    }
+  },
+  "peak_ram_bytes": 2227634176,
+  "peak_device_vram_bytes": null,
+  "index_bytes": 1535918,
+  "index_bytes_per_video_hour": 1657178.0114880153,
+  "query_count": 30,
+  "retrieval_depth": 100,
+  "min_temporal_iou": 0.3,
+  "modes": {
+    "visual": {
+      "recall_at_1": 0.3,
+      "recall_at_5": 0.5,
+      "mrr_at_depth": 0.3996212005666364,
+      "mean_query_seconds": 1.0019023566739633,
+      "median_query_seconds": 0.9868409999180585,
+      "trials": [
+        {
+          "query": "A large gray rabbit steps out of a mossy tree hollow",
+          "first_relevant_rank": 6,
+          "seconds": 1.0428206999786198
+        },
+        {
+          "query": "A close-up of the gray rabbit sniffing white flowers",
+          "first_relevant_rank": 1,
+          "seconds": 1.0070495998952538
+        },
+        {
+          "query": "A small squirrel peeks from behind a thick tree trunk",
+          "first_relevant_rank": 4,
+          "seconds": 1.0207013001199812
+        },
+        {
+          "query": "A brown flying squirrel spreads its legs while perched on a branch",
+          "first_relevant_rank": 1,
+          "seconds": 1.0121410000137985
+        },
+        {
+          "query": "A flying squirrel passes above a row of pointed wooden stakes",
+          "first_relevant_rank": 1,
+          "seconds": 0.9791848999448121
+        },
+        {
+          "query": "A pink butterfly floats next to the gray rabbit in a sunny meadow",
+          "first_relevant_rank": 6,
+          "seconds": 0.9821398998610675
+        },
+        {
+          "query": "A dark industrial chamber filled with a dense lattice of thin cables",
+          "first_relevant_rank": 1,
+          "seconds": 0.9917623999062926
+        },
+        {
+          "query": "Two men walk across a brightly illuminated platform in a dark space",
+          "first_relevant_rank": 9,
+          "seconds": 0.9917607000097632
+        },
+        {
+          "query": "Two figures outlined in bright white stand on a round lift",
+          "first_relevant_rank": null,
+          "seconds": 1.0421102000400424
+        },
+        {
+          "query": "A bald man kneels by a figure lying on the floor in the dark",
+          "first_relevant_rank": 2,
+          "seconds": 1.0405161001253873
+        },
+        {
+          "query": "Where does Emo say he wants to pick up the ringing phone?",
+          "first_relevant_rank": null,
+          "seconds": 1.0222619001287967
+        },
+        {
+          "query": "In the machinery chamber, when does Proog tell Emo to listen to the machine?",
+          "first_relevant_rank": 94,
+          "seconds": 1.0978622999973595
+        },
+        {
+          "query": "A lone traveler fights in a snowy landscape",
+          "first_relevant_rank": 8,
+          "seconds": 1.224686399800703
+        },
+        {
+          "query": "A wide view of a crowded city with a stepped structure on the horizon",
+          "first_relevant_rank": 3,
+          "seconds": 1.0426113998983055
+        },
+        {
+          "query": "A dragon in flight against pink and orange clouds",
+          "first_relevant_rank": 1,
+          "seconds": 0.9619754999876022
+        },
+        {
+          "query": "A large dragon skull appears in the blue-lit cavern",
+          "first_relevant_rank": 36,
+          "seconds": 0.9861263998318464
+        },
+        {
+          "query": "When does the man say that the blade has killed innocent people?",
+          "first_relevant_rank": 15,
+          "seconds": 0.98837919998914
+        },
+        {
+          "query": "When does the injured hunter tell the gatekeeper that she is looking for a dragon?",
+          "first_relevant_rank": 62,
+          "seconds": 0.9875556000042707
+        },
+        {
+          "query": "A sunlit rocky peak rises into a dark clouded sky",
+          "first_relevant_rank": 1,
+          "seconds": 0.9758853001985699
+        },
+        {
+          "query": "A red-clad girl looks up beside a giant tree in a blue forest",
+          "first_relevant_rank": 22,
+          "seconds": 0.9454789001028985
+        },
+        {
+          "query": "A dark staff appears against a huge ribbed creature in cyan light",
+          "first_relevant_rank": 1,
+          "seconds": 0.9635350001044571
+        },
+        {
+          "query": "A bright blue light glows beside a small figure on the forest floor",
+          "first_relevant_rank": 4,
+          "seconds": 0.9764564998913556
+        },
+        {
+          "query": "A girl grips a wooden staff as warm light illuminates her face",
+          "first_relevant_rank": 2,
+          "seconds": 1.0252827000804245
+        },
+        {
+          "query": "Clouds spill through a mountain valley in warm daylight",
+          "first_relevant_rank": 3,
+          "seconds": 0.9685869000386447
+        },
+        {
+          "query": "A man leans close to a brain-shaped object in warm orange lighting",
+          "first_relevant_rank": 1,
+          "seconds": 0.9639528999105096
+        },
+        {
+          "query": "An orange grid of beams stretches across the ceiling of a large industrial hall",
+          "first_relevant_rank": 1,
+          "seconds": 0.9641301000956446
+        },
+        {
+          "query": "A large machine reaches a metal hand around the young man's face",
+          "first_relevant_rank": 18,
+          "seconds": 0.9693907999899238
+        },
+        {
+          "query": "A man stands in front of a huge robot beside a bridge railing",
+          "first_relevant_rank": null,
+          "seconds": 0.9571464001201093
+        },
+        {
+          "query": "When is the robot's memory reported as locked after syncing?",
+          "first_relevant_rank": 33,
+          "seconds": 0.9723233000840992
+        },
+        {
+          "query": "On the bridge, when does Celia ask if Thom is afraid of her robotic hand?",
+          "first_relevant_rank": null,
+          "seconds": 0.9532564000692219
+        }
+      ]
+    },
+    "speech": {
+      "recall_at_1": 0.03333333333333333,
+      "recall_at_5": 0.06666666666666667,
+      "mrr_at_depth": 0.05193798408318507,
+      "mean_query_seconds": 0.16393107996166995,
+      "median_query_seconds": 0.16122584999538958,
+      "trials": [
+        {
+          "query": "A large gray rabbit steps out of a mossy tree hollow",
+          "first_relevant_rank": null,
+          "seconds": 0.15899909986183047
+        },
+        {
+          "query": "A close-up of the gray rabbit sniffing white flowers",
+          "first_relevant_rank": null,
+          "seconds": 0.1810110998339951
+        },
+        {
+          "query": "A small squirrel peeks from behind a thick tree trunk",
+          "first_relevant_rank": null,
+          "seconds": 0.16324039991013706
+        },
+        {
+          "query": "A brown flying squirrel spreads its legs while perched on a branch",
+          "first_relevant_rank": null,
+          "seconds": 0.16421739989891648
+        },
+        {
+          "query": "A flying squirrel passes above a row of pointed wooden stakes",
+          "first_relevant_rank": null,
+          "seconds": 0.15788710000924766
+        },
+        {
+          "query": "A pink butterfly floats next to the gray rabbit in a sunny meadow",
+          "first_relevant_rank": null,
+          "seconds": 0.15553569979965687
+        },
+        {
+          "query": "A dark industrial chamber filled with a dense lattice of thin cables",
+          "first_relevant_rank": 10,
+          "seconds": 0.15725159994326532
+        },
+        {
+          "query": "Two men walk across a brightly illuminated platform in a dark space",
+          "first_relevant_rank": null,
+          "seconds": 0.15745589998550713
+        },
+        {
+          "query": "Two figures outlined in bright white stand on a round lift",
+          "first_relevant_rank": null,
+          "seconds": 0.15676019992679358
+        },
+        {
+          "query": "A bald man kneels by a figure lying on the floor in the dark",
+          "first_relevant_rank": 46,
+          "seconds": 0.1727543999440968
+        },
+        {
+          "query": "Where does Emo say he wants to pick up the ringing phone?",
+          "first_relevant_rank": 84,
+          "seconds": 0.1635016999207437
+        },
+        {
+          "query": "In the machinery chamber, when does Proog tell Emo to listen to the machine?",
+          "first_relevant_rank": 5,
+          "seconds": 0.1616601999849081
+        },
+        {
+          "query": "A lone traveler fights in a snowy landscape",
+          "first_relevant_rank": null,
+          "seconds": 0.156409100163728
+        },
+        {
+          "query": "A wide view of a crowded city with a stepped structure on the horizon",
+          "first_relevant_rank": null,
+          "seconds": 0.15814230008982122
+        },
+        {
+          "query": "A dragon in flight against pink and orange clouds",
+          "first_relevant_rank": 42,
+          "seconds": 0.15770949982106686
+        },
+        {
+          "query": "A large dragon skull appears in the blue-lit cavern",
+          "first_relevant_rank": null,
+          "seconds": 0.16620360012166202
+        },
+        {
+          "query": "When does the man say that the blade has killed innocent people?",
+          "first_relevant_rank": null,
+          "seconds": 0.16153119993396103
+        },
+        {
+          "query": "When does the injured hunter tell the gatekeeper that she is looking for a dragon?",
+          "first_relevant_rank": 11,
+          "seconds": 0.1608761998359114
+        },
+        {
+          "query": "A sunlit rocky peak rises into a dark clouded sky",
+          "first_relevant_rank": null,
+          "seconds": 0.16887280019000173
+        },
+        {
+          "query": "A red-clad girl looks up beside a giant tree in a blue forest",
+          "first_relevant_rank": null,
+          "seconds": 0.1641712998971343
+        },
+        {
+          "query": "A dark staff appears against a huge ribbed creature in cyan light",
+          "first_relevant_rank": null,
+          "seconds": 0.15791320009157062
+        },
+        {
+          "query": "A bright blue light glows beside a small figure on the forest floor",
+          "first_relevant_rank": null,
+          "seconds": 0.15444569988176227
+        },
+        {
+          "query": "A girl grips a wooden staff as warm light illuminates her face",
+          "first_relevant_rank": null,
+          "seconds": 0.16211250005289912
+        },
+        {
+          "query": "Clouds spill through a mountain valley in warm daylight",
+          "first_relevant_rank": null,
+          "seconds": 0.16092050005681813
+        },
+        {
+          "query": "A man leans close to a brain-shaped object in warm orange lighting",
+          "first_relevant_rank": 53,
+          "seconds": 0.16038409993052483
+        },
+        {
+          "query": "An orange grid of beams stretches across the ceiling of a large industrial hall",
+          "first_relevant_rank": null,
+          "seconds": 0.157468699850142
+        },
+        {
+          "query": "A large machine reaches a metal hand around the young man's face",
+          "first_relevant_rank": 11,
+          "seconds": 0.16186559991911054
+        },
+        {
+          "query": "A man stands in front of a huge robot beside a bridge railing",
+          "first_relevant_rank": null,
+          "seconds": 0.18858029996044934
+        },
+        {
+          "query": "When is the robot's memory reported as locked after syncing?",
+          "first_relevant_rank": 1,
+          "seconds": 0.1867460000794381
+        },
+        {
+          "query": "On the bridge, when does Celia ask if Thom is afraid of her robotic hand?",
+          "first_relevant_rank": null,
+          "seconds": 0.1833049999549985
+        }
+      ]
+    },
+    "both": {
+      "recall_at_1": 0.03333333333333333,
+      "recall_at_5": 0.2,
+      "mrr_at_depth": 0.13647005389493136,
+      "mean_query_seconds": 2.3549738466817263,
+      "median_query_seconds": 2.345188150065951,
+      "trials": [
+        {
+          "query": "A large gray rabbit steps out of a mossy tree hollow",
+          "first_relevant_rank": 14,
+          "seconds": 2.3605510001070797
+        },
+        {
+          "query": "A close-up of the gray rabbit sniffing white flowers",
+          "first_relevant_rank": 8,
+          "seconds": 2.4116265999618918
+        },
+        {
+          "query": "A small squirrel peeks from behind a thick tree trunk",
+          "first_relevant_rank": 15,
+          "seconds": 2.453723300015554
+        },
+        {
+          "query": "A brown flying squirrel spreads its legs while perched on a branch",
+          "first_relevant_rank": 17,
+          "seconds": 2.2228417000733316
+        },
+        {
+          "query": "A flying squirrel passes above a row of pointed wooden stakes",
+          "first_relevant_rank": 17,
+          "seconds": 2.242226100061089
+        },
+        {
+          "query": "A pink butterfly floats next to the gray rabbit in a sunny meadow",
+          "first_relevant_rank": 23,
+          "seconds": 2.2231290999334306
+        },
+        {
+          "query": "A dark industrial chamber filled with a dense lattice of thin cables",
+          "first_relevant_rank": 1,
+          "seconds": 2.2341393001843244
+        },
+        {
+          "query": "Two men walk across a brightly illuminated platform in a dark space",
+          "first_relevant_rank": 24,
+          "seconds": 2.352530099917203
+        },
+        {
+          "query": "Two figures outlined in bright white stand on a round lift",
+          "first_relevant_rank": null,
+          "seconds": 2.2996088000945747
+        },
+        {
+          "query": "A bald man kneels by a figure lying on the floor in the dark",
+          "first_relevant_rank": 4,
+          "seconds": 2.4363271999172866
+        },
+        {
+          "query": "Where does Emo say he wants to pick up the ringing phone?",
+          "first_relevant_rank": 89,
+          "seconds": 2.348010600078851
+        },
+        {
+          "query": "In the machinery chamber, when does Proog tell Emo to listen to the machine?",
+          "first_relevant_rank": 16,
+          "seconds": 2.3062981001567096
+        },
+        {
+          "query": "A lone traveler fights in a snowy landscape",
+          "first_relevant_rank": 44,
+          "seconds": 2.4401497999206185
+        },
+        {
+          "query": "A wide view of a crowded city with a stepped structure on the horizon",
+          "first_relevant_rank": 12,
+          "seconds": 2.494913199916482
+        },
+        {
+          "query": "A dragon in flight against pink and orange clouds",
+          "first_relevant_rank": 2,
+          "seconds": 2.3001427999697626
+        },
+        {
+          "query": "A large dragon skull appears in the blue-lit cavern",
+          "first_relevant_rank": null,
+          "seconds": 2.4766321999486536
+        },
+        {
+          "query": "When does the man say that the blade has killed innocent people?",
+          "first_relevant_rank": 31,
+          "seconds": 2.4581920001655817
+        },
+        {
+          "query": "When does the injured hunter tell the gatekeeper that she is looking for a dragon?",
+          "first_relevant_rank": 9,
+          "seconds": 2.277613499900326
+        },
+        {
+          "query": "A sunlit rocky peak rises into a dark clouded sky",
+          "first_relevant_rank": 22,
+          "seconds": 2.2784351999871433
+        },
+        {
+          "query": "A red-clad girl looks up beside a giant tree in a blue forest",
+          "first_relevant_rank": 67,
+          "seconds": 2.4795015000272542
+        },
+        {
+          "query": "A dark staff appears against a huge ribbed creature in cyan light",
+          "first_relevant_rank": 14,
+          "seconds": 2.558065399993211
+        },
+        {
+          "query": "A bright blue light glows beside a small figure on the forest floor",
+          "first_relevant_rank": 14,
+          "seconds": 2.2260163000319153
+        },
+        {
+          "query": "A girl grips a wooden staff as warm light illuminates her face",
+          "first_relevant_rank": 24,
+          "seconds": 2.4563500999938697
+        },
+        {
+          "query": "Clouds spill through a mountain valley in warm daylight",
+          "first_relevant_rank": 23,
+          "seconds": 2.342365700053051
+        },
+        {
+          "query": "A man leans close to a brain-shaped object in warm orange lighting",
+          "first_relevant_rank": 2,
+          "seconds": 2.3092324000317603
+        },
+        {
+          "query": "An orange grid of beams stretches across the ceiling of a large industrial hall",
+          "first_relevant_rank": 10,
+          "seconds": 2.215342199895531
+        },
+        {
+          "query": "A large machine reaches a metal hand around the young man's face",
+          "first_relevant_rank": 3,
+          "seconds": 2.3537149000912905
+        },
+        {
+          "query": "A man stands in front of a huge robot beside a bridge railing",
+          "first_relevant_rank": null,
+          "seconds": 2.2915602999273688
+        },
+        {
+          "query": "When is the robot's memory reported as locked after syncing?",
+          "first_relevant_rank": 3,
+          "seconds": 2.2957794000394642
+        },
+        {
+          "query": "On the bridge, when does Celia ask if Thom is afraid of her robotic hand?",
+          "first_relevant_rank": null,
+          "seconds": 2.5041966000571847
+        }
+      ]
+    }
+  }
+}

@@ -18,7 +18,7 @@
 | 3 | Combine and rank | [x] | 2026-11-10 | 2026-11-10 |
 | 4 | Turn it into an SDK | [~] | 2026-11-29 | |
 | 4.5 | Advanced Multimodal & Creator Tools | [ ] | | |
-| 5 | Tests, eval set and benchmarks | [~] | 2026-11-29 | |
+| 5 | Tests, eval set and benchmarks | [x] | 2026-11-29 | 2026-11-29 |
 | 6 | Docs, polish and release | [ ] | | |
 
 **Owner-only tasks** (the agent must not do these): label the eval set, show the demo to real users, final review of every phase, publish to PyPI.
@@ -177,15 +177,15 @@
 
 - [x] Initial eval set with five open films and 30 queries in `benchmarks/eval_set/`. The owner delegated the initial annotations.
 - [x] `benchmarks/run_benchmark.py`: build or reopen a public index and export retrieval metrics, stage timings, and sampled memory.
-- [ ] Metrics: Recall@1, Recall@5, MRR
-- [ ] Compare: visual only, speech only, both
-- [ ] Speed: time per hour of video per stage
-- [ ] Memory: peak GPU and RAM
-- [ ] Query speed: time per search
-- [ ] Index size per hour of video
-- [ ] Run everything on GPU and on CPU
+- [x] Metrics: Recall@1, Recall@5, MRR@100
+- [x] Compare visual, speech, and hybrid search
+- [x] Measure indexing time per stage per hour of video
+- [x] Sample peak GPU and RAM usage
+- [x] Measure time per search
+- [x] Measure index size per hour of video
+- [x] Run the five-film benchmark on CPU and CUDA
 - [x] Test a 1-hour video end to end on the available RTX 4050. The RTX 3050 target has no measurement from this run.
-- [ ] Save results in `benchmarks/results/`
+- [x] Save results in `benchmarks/results/`
 - [x] Add a CPU test with a tiny video to CI
 - [x] Test coverage on core modules
 
@@ -222,6 +222,7 @@
 | 2026-11-05 | 1 | Peak GPU memory, CLIP stage | RTX 3050 4GB | ~1.4 GB (fp16) |
 | 2026-11-06 | 2 | Peak GPU memory, Whisper stage | RTX 3050 4GB | ~500 MB (int8) |
 | 2026-11-29 | 5 | One-hour movie indexing and hybrid search | RTX 4050 Laptop GPU | 10m 12s indexing, 3.67s search, 1.73 GiB peak sampled device VRAM, 3.55 GiB peak sampled RAM, 2.43 MiB index |
+| 2026-11-29 | 5 | Five-film evaluation, 30 queries | Core i5-13500HX / RTX 4050 Laptop GPU | 4m 49s CPU / 3m 10s CUDA indexing. [CPU report](benchmarks/results/retrieval-cpu.md) · [CUDA report](benchmarks/results/retrieval-cuda.md) |
 | | | Scene detection time per hour of video | | |
 | | | Whisper time per hour of video | RTX 3050 4GB | |
 | | | Search time per query | | |

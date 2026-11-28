@@ -33,6 +33,7 @@
   - [Python API](#python-api)
   - [Command-Line Interface (CLI)](#command-line-interface-cli)
   - [Running the Phase 1 Prototype Demo](#running-the-prototype-demo)
+- [Benchmark results](#benchmark-results)
 - [Roadmap & Development Tracker](#-roadmap--development-tracker)
 - [Development & Testing](#-development--testing)
   - [Running Unit Tests](#running-tests)
@@ -457,6 +458,31 @@ python examples/visual_search_demo.py path/to/sample_video.mp4 "person presentin
 
 ---
 
+## Benchmark results
+
+Both runs used the same five open films (55 minutes 37 seconds) and 30 provisional
+queries. Matches required temporal IoU of at least 0.3, with a retrieval depth
+of 100. The benchmark ran on Windows 11 with an Intel Core i5-13500HX and an RTX
+4050 Laptop GPU.
+
+| Device | Mode | Recall@1 | Recall@5 | MRR@100 | Mean query |
+| --- | --- | ---: | ---: | ---: | ---: |
+| CPU | Visual | 30.0% | 50.0% | 0.400 | 1.00 s |
+| CPU | Speech | 3.3% | 6.7% | 0.052 | 0.16 s |
+| CPU | Hybrid | 3.3% | 20.0% | 0.136 | 2.355 s |
+| RTX 4050 | Visual | 30.0% | 50.0% | 0.400 | 2.99 s |
+| RTX 4050 | Speech | 3.3% | 6.7% | 0.050 | 0.27 s |
+| RTX 4050 | Hybrid | 0.0% | 13.3% | 0.102 | 3.43 s |
+
+Fresh indexing took **4m 49s on CPU** and **3m 10s on the RTX 4050**. Query
+latencies include loading the index and encoders. The starter set is visual-heavy
+and the labels are provisional. [Dataset and methodology](benchmarks/eval_set/README.md) ·
+[CPU report](benchmarks/results/retrieval-cpu.md) · [CUDA report](benchmarks/results/retrieval-cuda.md)
+
+A separate one-hour movie indexed in **10m 12s** on the RTX 4050, with **1.73 GiB**
+peak sampled device VRAM and **3.55 GiB** peak sampled RAM. The subsequent hybrid
+query returned a match. [Stress-test measurements](benchmarks/results/stress-cuda.json)
+
 ## 🗺️ Roadmap & Development Tracker
 
 Development progress is tracked across 6 discrete phases as detailed in [TRACKER.md](TRACKER.md):
@@ -468,7 +494,7 @@ Development progress is tracked across 6 discrete phases as detailed in [TRACKER
 | **2** | **Speech Search** | FFmpeg audio extraction, `faster-whisper` + VAD, MiniLM embeddings, SQLite | ✅ Completed |
 | **3** | **Multimodal Fusion** | Reciprocal Rank Fusion (RRF), cross-modal coordinator, typed search results | ✅ Completed |
 | **4** | **Public SDK & CLI** | `VideoIndex` class, Typer CLI commands, error management, docstrings | ✅ Implemented |
-| **5** | **Evaluation & Benchmarks**| Ground-truth evaluation set, Recall@1/5, MRR, speed/memory profiling | 📅 Planned |
+| **5** | **Evaluation & Benchmarks**| Starter evaluation set, Recall@1/5, MRR, speed/memory profiling | ✅ Measured |
 | **6** | **Release & Distribution** | PyPI publishing, demo notebook, full documentation | 📅 Planned |
 
 ---
