@@ -16,7 +16,7 @@
 | 1 | Visual search prototype | [x] | 2026-11-05 | 2026-11-05 |
 | 2 | Speech search | [x] | 2026-11-06 | 2026-11-06 |
 | 3 | Combine and rank | [x] | 2026-11-10 | 2026-11-10 |
-| 4 | Turn it into an SDK | [ ] | | |
+| 4 | Turn it into an SDK | [~] | 2026-11-29 | |
 | 4.5 | Advanced Multimodal & Creator Tools | [ ] | | |
 | 5 | Tests, eval set and benchmarks | [ ] | | |
 | 6 | Docs, polish and release | [ ] | | |
@@ -107,17 +107,17 @@
 
 **Goal:** the public API in `PROJECT_OVERVIEW.md` section 5 works exactly as written.
 
-- [ ] `types.py` and `errors.py` with clear error messages
-- [ ] `index.py`: `VideoIndex` with `add`, `search`, `list_videos`, `remove`
-- [ ] `index.json` with `schema_version`, model names, date
-- [ ] Clear error on schema mismatch
-- [ ] Cache: never process the same video twice (use a file hash)
-- [ ] `video/clipper.py`: `result.clip()` using FFmpeg
-- [ ] Device handling: `"auto" | "cuda" | "cpu"` and CPU fallback with warning
-- [ ] `cli.py` with Typer: add, search, list, remove
-- [ ] `videosdk doctor` command
-- [ ] Progress bar while indexing
-- [ ] Type hints and docstrings on all public code, mypy passes
+- [x] `types.py` and `errors.py` with clear error messages
+- [x] `index.py`: `VideoIndex` with `add`, `search`, `list_videos`, `remove`
+- [x] `index.json` with `schema_version`, model names, date
+- [x] Clear error on schema mismatch
+- [x] Cache: never process the same video twice (use a file hash)
+- [x] `video/clipper.py`: `result.clip()` using FFmpeg
+- [x] Device handling: `"auto" | "cuda" | "cpu"` and CPU fallback with warning
+- [x] `cli.py` with Typer: add, search, list, remove
+- [x] `videosdk doctor` command
+- [x] Progress bar while indexing
+- [x] Type hints and docstrings on all public code, mypy passes
 - [ ] **Owner:** show a working demo to 3 to 5 people and write their feedback below
 
 **User feedback log (owner fills):**

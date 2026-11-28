@@ -82,11 +82,10 @@ Unlike cloud-dependent video search services, VideoSDK requires **no external AP
 
 - 🧠 **Dual-Modal Semantic Search:** Search by visual scenes (`mode="visual"`), spoken audio (`mode="speech"`), or rank both simultaneously (`mode="both"`).
 - 🔀 **Reciprocal Rank Fusion (RRF):** Merges visual and speech rankings using scale-invariant RRF ($k=60$), eliminating arbitrary score-weight tuning.
-- ⚡ **Sequential Memory Architecture:** OpenCLIP, Whisper, and Sentence-Transformers never share GPU memory simultaneously. Each model is loaded on demand and fully evicted before the next stage.
-- 🛡️ **OOM Resilience:** Automatic out-of-memory retry handler that dynamically halves batch sizes and falls back to CPU if hardware memory is saturated.
-- 🎬 **Intelligent Scene Segmentation:** Fast HSV histogram correlation identifies natural cut boundaries, enforced by duration guards (minimum 2s, maximum 30s) and static-lecture fallbacks (fixed 10s windows).
+- ⚡ **Sequential Model Loading:** The visual and speech search paths load encoders on demand and release them after each stage. Sentence-Transformers runs on CPU.
+- 🎬 **Scene Segmentation:** HSV histogram correlation detects scene boundaries. Segmentation targets 2–30 second clips and falls back to 10-second windows for static videos.
 - 🎙️ **Hallucination-Resistant Speech Transcription:** `faster-whisper` integrated with Silero Voice Activity Detection (VAD) automatically skips silence and filters low-confidence artifacts (`avg_logprob < -1.0`).
-- ✂️ **Sub-Second Video Clipping:** Instantly export matched highlights using FFmpeg stream copying without re-encoding delays.
+- ✂️ **Video Clipping:** Export matched highlights using FFmpeg stream copy. Clip boundaries can depend on the source keyframes.
 - 📦 **Embedded Storage:** Self-contained file-based storage using SQLite for structured metadata and FAISS (`IndexFlatIP`) for vector similarity. Zero external database servers required.
 
 ---
@@ -95,7 +94,7 @@ Unlike cloud-dependent video search services, VideoSDK requires **no external AP
 
 ### Indexing Pipeline
 
-When indexing a video via `index.add("video.mp4")`, the pipeline runs through sequential, memory-isolated stages:
+The `index.add("video.mp4")` pipeline runs through these stages:
 
 ```mermaid
 flowchart TD
@@ -202,14 +201,15 @@ VIDgen/
 
 ### 💾 On-Disk Index Format
 
-When VideoSDK creates an index folder (e.g. `my_index/`), it organizes storage into a self-contained directory:
+VideoSDK stores each complete update in a generation directory and publishes it by atomically replacing `index.json`.
 
 ```
 my_index/
-├── index.json      # Metadata: schema_version, model configurations, created timestamp
-├── meta.sqlite     # SQLite database storing video catalog and segment records
-├── visual.faiss    # FAISS IndexFlatIP holding 512-dim visual embeddings
-└── text.faiss      # FAISS IndexFlatIP holding 384-dim transcript embeddings
+├── index.json          # Schema, model configuration, and active generation
+└── data-<generation>/
+    ├── meta.sqlite     # Video catalog and segment records
+    ├── visual.faiss    # FAISS IndexFlatIP holding 512-dim visual embeddings
+    └── text.faiss      # FAISS IndexFlatIP holding 384-dim transcript embeddings
 ```
 
 #### SQLite Schema
@@ -270,8 +270,7 @@ VideoSDK is engineered for everyday development setups:
 | **OS** | Linux, macOS, or Windows 10/11 | Linux, macOS, or Windows 10/11 |
 
 > [!NOTE]
-> **Sequential Memory Guarantee:**
-> Peak GPU memory usage is capped at approximately **1.4 GB to 1.8 GB VRAM** during visual encoding, and **~600 MB to 900 MB VRAM** during speech transcription. If an unexpected OOM occurs, VideoSDK catches the exception, reduces the batch size, or seamlessly falls back to CPU.
+> GPU memory usage depends on the models, batch size, and hardware. Automatic out-of-memory recovery for model inference is pending.
 
 ---
 
@@ -296,8 +295,8 @@ ffmpeg -version
 
 ```bash
 # Clone the repository
-git clone https://github.com/harshit/videosdk.git
-cd videosdk
+git clone https://github.com/Harshit-SE/VIDgen.git
+cd VIDgen
 
 # Create and activate virtual environment
 python -m venv .venv
@@ -361,9 +360,11 @@ Allocated VRAM  : 0.0 MB
 
 ## ⚡ Quickstart Guide
 
+The first indexing run may download the OpenCLIP, Whisper, and MiniLM model weights. Subsequent runs can use the local cache.
+
 ### Python API
 
-The primary interface is [`VideoIndex`](src/videosdk/index.py):
+The primary interface is [`VideoIndex`](src/videosdk/index.py).
 
 ```python
 from videosdk import VideoIndex
@@ -422,7 +423,7 @@ Every item in `results` is an instance of [`SearchResult`](src/videosdk/types.py
 
 ### Command-Line Interface (CLI)
 
-VideoSDK features a complete CLI via `videosdk`:
+The CLI is available after installing the package.
 
 ```bash
 # Add a video to an index
@@ -464,9 +465,9 @@ Development progress is tracked across 6 discrete phases as detailed in [TRACKER
 |:---:|---|---|:---:|
 | **0** | **Setup & Foundation** | Repo structure, packaging (`pyproject.toml`), CI workflow, GPU memory utils | ✅ Completed |
 | **1** | **Visual Search Prototype** | OpenCV reader, HSV scene detection, OpenCLIP embedding, FAISS index | ✅ Completed |
-| **2** | **Speech Search** | FFmpeg audio extraction, `faster-whisper` + VAD, MiniLM embeddings, SQLite | 🔄 In Progress |
-| **3** | **Multimodal Fusion** | Reciprocal Rank Fusion (RRF), cross-modal coordinator, typed search results | 📅 Planned |
-| **4** | **Public SDK & CLI** | `VideoIndex` class, Typer CLI commands, error management, docstrings | 📅 Planned |
+| **2** | **Speech Search** | FFmpeg audio extraction, `faster-whisper` + VAD, MiniLM embeddings, SQLite | ✅ Completed |
+| **3** | **Multimodal Fusion** | Reciprocal Rank Fusion (RRF), cross-modal coordinator, typed search results | ✅ Completed |
+| **4** | **Public SDK & CLI** | `VideoIndex` class, Typer CLI commands, error management, docstrings | ✅ Implemented |
 | **5** | **Evaluation & Benchmarks**| Ground-truth evaluation set, Recall@1/5, MRR, speed/memory profiling | 📅 Planned |
 | **6** | **Release & Distribution** | PyPI publishing, demo notebook, full documentation | 📅 Planned |
 

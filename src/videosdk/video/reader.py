@@ -11,9 +11,10 @@ This module provides low-level video access using OpenCV (cv2) and FFmpeg:
 import hashlib
 import shutil
 import subprocess
-from collections.abc import Iterator, Sequence
+from collections.abc import Generator, Sequence
 from pathlib import Path
 
+import av
 import cv2
 import numpy as np
 
@@ -40,6 +41,9 @@ def compute_file_hash(path: str | Path, chunk_size: int = 65536) -> str:
     file_path = Path(path)
     if not file_path.is_file():
         raise VideoNotFoundError(str(path))
+
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be positive")
 
     hasher = hashlib.sha256()
     with file_path.open("rb") as f:
@@ -88,6 +92,27 @@ def get_video_metadata(path: str | Path) -> VideoMeta:
             )
 
         duration = frame_count / fps
+        # OpenCV can use the whole container duration for its frame count estimate.
+        # Limit sampling to the video stream when audio starts earlier or ends later.
+        try:
+            with av.open(str(file_path)) as container:
+                if container.streams.video:
+                    stream = container.streams.video[0]
+                    if stream.duration is not None and stream.time_base is not None:
+                        video_duration = float(stream.duration * stream.time_base)
+                    elif container.duration is not None:
+                        video_start = float((stream.start_time or 0) * (stream.time_base or 0))
+                        container_start = (container.start_time or 0) / av.time_base
+                        video_duration = container.duration / av.time_base - max(
+                            0, video_start - container_start
+                        )
+                    else:
+                        video_duration = duration
+                    if video_duration > 0:
+                        duration = min(duration, video_duration)
+        except av.FFmpegError:
+            # Preserve metadata from OpenCV when PyAV cannot inspect this container.
+            pass
 
         return VideoMeta(
             path=str(file_path),
@@ -142,12 +167,12 @@ def read_frame_at_time(cap: cv2.VideoCapture, time_sec: float) -> np.ndarray:
 def iter_frames_at_times(
     path: str | Path,
     times: Sequence[float],
-) -> Iterator[np.ndarray]:
+) -> Generator[np.ndarray, None, None]:
     """Generator that yields RGB frames at specified timestamps.
 
     Opens the video stream once, sequentially seeks and yields one frame at a time,
     and automatically releases the capture when done or if an error occurs.
-    This guarantees that only one uncompressed frame resides in memory at any point.
+    Callers can process each frame as it arrives to limit memory usage.
 
     Args:
         path: Path to the video file.
@@ -204,13 +229,15 @@ def extract_audio(
         raise FFmpegNotFoundError()
 
     dst = Path(output_path)
+    if dst.exists() and dst.samefile(src):
+        raise ValueError("Audio output must differ from the source video")
     dst.parent.mkdir(parents=True, exist_ok=True)
 
     cmd = [
         ffmpeg_bin,
         "-y",  # Overwrite existing destination file
         "-i",
-        str(src),
+        str(src.resolve()),
         "-vn",  # Disable video stream
         "-acodec",
         "pcm_s16le",  # Standard 16-bit PCM WAV
@@ -218,7 +245,7 @@ def extract_audio(
         str(sample_rate),  # Sampling rate (16 kHz)
         "-ac",
         "1",  # Mono audio
-        str(dst),
+        str(dst.resolve()),
     ]
 
     result = subprocess.run(cmd, capture_output=True, text=True)
