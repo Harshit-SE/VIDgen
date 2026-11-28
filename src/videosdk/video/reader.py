@@ -9,6 +9,7 @@ This module provides low-level video access using OpenCV (cv2) and FFmpeg:
 """
 
 import hashlib
+import math
 import shutil
 import subprocess
 from collections.abc import Generator, Sequence
@@ -170,8 +171,8 @@ def iter_frames_at_times(
 ) -> Generator[np.ndarray, None, None]:
     """Generator that yields RGB frames at specified timestamps.
 
-    Opens the video stream once, sequentially seeks and yields one frame at a time,
-    and automatically releases the capture when done or if an error occurs.
+    Opens the video stream once and decodes sequentially between nearby timestamps.
+    Uses presentation timestamps to handle variable frame rates and time offsets.
     Callers can process each frame as it arrives to limit memory usage.
 
     Args:
@@ -183,21 +184,56 @@ def iter_frames_at_times(
 
     Raises:
         VideoNotFoundError: If the video file is not found.
-        InvalidVideoError: If OpenCV fails to open the video or decode requested frames.
+        InvalidVideoError: If the video cannot be opened or the frames cannot be decoded.
     """
     file_path = Path(path)
     if not file_path.is_file():
         raise VideoNotFoundError(str(path))
 
-    cap = cv2.VideoCapture(str(file_path))
-    if not cap.isOpened():
-        raise InvalidVideoError(str(path), reason="Could not open video stream with OpenCV")
-
     try:
-        for t in times:
-            yield read_frame_at_time(cap, t)
-    finally:
-        cap.release()
+        with av.open(str(file_path)) as container:
+            if not container.streams.video:
+                raise InvalidVideoError(str(path), reason="Missing video stream")
+            stream = container.streams.video[0]
+            stream.thread_type = "AUTO"
+            if stream.time_base is None:
+                raise InvalidVideoError(str(path), reason="Missing video time base")
+            base = float(stream.time_base)
+            origin = stream.start_time or 0
+            fps = float(stream.average_rate or stream.base_rate or 25)
+            frames = iter(container.decode(stream))
+            previous = current = None
+            previous_time = current_time = 0.0
+
+            for t in times:
+                if not math.isfinite(t):
+                    raise ValueError("Frame timestamps must be finite")
+                target = max(0.0, float(t))
+                if target < previous_time or target > current_time + 4:
+                    container.seek(origin + int(target / base), stream=stream)
+                    frames = iter(container.decode(stream))
+                    previous = current = None
+                    previous_time = current_time = 0.0
+                while current is None or current_time < target:
+                    frame = next(frames, None)
+                    if frame is None:
+                        break
+                    if frame.pts is None:
+                        continue
+                    previous, previous_time = current, current_time
+                    current, current_time = frame, (frame.pts - origin) * base
+
+                if current is None or current_time < target - 2 / fps:
+                    raise InvalidVideoError(str(path), f"Failed to decode frame at {target:.2f}s")
+                if previous is not None and abs(previous_time - target) < abs(
+                    current_time - target
+                ):
+                    current_frame = previous
+                else:
+                    current_frame = current
+                yield np.asarray(current_frame.to_ndarray(format="rgb24"))
+    except av.FFmpegError as error:
+        raise InvalidVideoError(str(path), str(error)) from error
 
 
 def extract_audio(

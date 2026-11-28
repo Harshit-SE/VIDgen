@@ -13,24 +13,26 @@ This module splits a continuous video stream into semantically distinct segments
 
 import math
 from collections.abc import Sequence
+from contextlib import closing
 from pathlib import Path
 
 import cv2
 import numpy as np
 
 from videosdk.config import Config
-from videosdk.errors import InvalidVideoError, VideoNotFoundError
-from videosdk.video.reader import get_video_metadata, read_frame_at_time
+from videosdk.video.reader import get_video_metadata, iter_frames_at_times
 
 
 def _compute_histograms(
     path: str | Path,
-    sample_interval: float = 0.5,
+    duration: float,
+    sample_interval: float,
 ) -> list[tuple[float, np.ndarray]]:
     """Sample frames at regular intervals and calculate normalized HSV histograms.
 
     Args:
         path: Video file path.
+        duration: Duration of the video stream in seconds.
         sample_interval: Time in seconds between sampled frames.
 
     Returns:
@@ -38,32 +40,12 @@ def _compute_histograms(
 
     Raises:
         VideoNotFoundError: If the video does not exist.
-        InvalidVideoError: If OpenCV fails to open the video.
+        InvalidVideoError: If the video cannot be decoded.
     """
-    file_path = Path(path)
-    if not file_path.is_file():
-        raise VideoNotFoundError(str(path))
-
-    cap = cv2.VideoCapture(str(file_path))
-    if not cap.isOpened():
-        raise InvalidVideoError(str(path), reason="Could not open video stream for scene detection")
-
+    times = [i * sample_interval for i in range(math.ceil(duration / sample_interval))]
     histograms: list[tuple[float, np.ndarray]] = []
-    try:
-        fps = float(cap.get(cv2.CAP_PROP_FPS))
-        frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-        if fps <= 0 or frame_count <= 0:
-            raise InvalidVideoError(str(path), reason="Video has invalid fps or frame count")
-
-        duration = frame_count / fps
-        current_time = 0.0
-
-        while current_time < duration:
-            try:
-                frame_rgb = read_frame_at_time(cap, current_time)
-            except InvalidVideoError:
-                break
-
+    with closing(iter_frames_at_times(path, times)) as frames:
+        for current_time, frame_rgb in zip(times, frames, strict=True):
             # Convert RGB frame to HSV (Hue, Saturation, Value)
             hsv = cv2.cvtColor(frame_rgb, cv2.COLOR_RGB2HSV)
 
@@ -74,10 +56,6 @@ def _compute_histograms(
             cv2.normalize(hist, hist, alpha=0, beta=1, norm_type=cv2.NORM_MINMAX)
 
             histograms.append((current_time, hist))
-            current_time += sample_interval
-
-    finally:
-        cap.release()
 
     return histograms
 
@@ -242,6 +220,6 @@ def detect_scenes(
     if meta.duration <= cfg.segment_min_seconds:
         return [(0.0, round(meta.duration, 2))]
 
-    histograms = _compute_histograms(path, sample_interval=cfg.scene_sample_interval)
+    histograms = _compute_histograms(path, meta.duration, cfg.scene_sample_interval)
     boundaries = _find_boundaries(histograms, threshold=cfg.scene_hist_threshold)
     return _apply_segment_rules(boundaries, meta.duration, cfg)

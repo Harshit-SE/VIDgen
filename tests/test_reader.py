@@ -100,6 +100,11 @@ def test_iter_frames_at_times(sample_video: Path) -> None:
         assert frame.shape == (64, 64, 3)
 
 
+def test_iter_frames_at_times_supports_backward_seek(sample_video: Path) -> None:
+    later, earlier, last = iter_frames_at_times(sample_video, [0.8, 0.1, 0.97])
+    assert earlier.mean() < later.mean() < last.mean()
+
+
 def test_extract_audio_missing_video() -> None:
     """Test that extract_audio raises VideoNotFoundError for non-existent video."""
     with pytest.raises(VideoNotFoundError):
