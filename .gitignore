@@ -37,3 +37,7 @@ Desktop.ini
 *.faiss
 *.sqlite
 *.db
+
+# Local benchmark media and generated indexes
+/benchmarks/eval_set/videos/
+/benchmarks/.work/

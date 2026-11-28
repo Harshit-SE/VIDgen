@@ -18,7 +18,7 @@
 | 3 | Combine and rank | [x] | 2026-11-10 | 2026-11-10 |
 | 4 | Turn it into an SDK | [~] | 2026-11-29 | |
 | 4.5 | Advanced Multimodal & Creator Tools | [ ] | | |
-| 5 | Tests, eval set and benchmarks | [ ] | | |
+| 5 | Tests, eval set and benchmarks | [~] | 2026-11-29 | |
 | 6 | Docs, polish and release | [ ] | | |
 
 **Owner-only tasks** (the agent must not do these): label the eval set, show the demo to real users, final review of every phase, publish to PyPI.
@@ -175,8 +175,8 @@
 
 **Goal:** proof. Real numbers.
 
-- [ ] **Owner:** build the eval set (5 to 10 videos, 30 to 50 labeled queries) in `benchmarks/eval_set/`
-- [ ] `benchmarks/run_benchmark.py`: one command, reproducible
+- [x] Initial eval set with five open films and 30 queries in `benchmarks/eval_set/`. The owner delegated the initial annotations.
+- [x] `benchmarks/run_benchmark.py`: build or reopen a public index and export retrieval metrics, stage timings, and sampled memory.
 - [ ] Metrics: Recall@1, Recall@5, MRR
 - [ ] Compare: visual only, speech only, both
 - [ ] Speed: time per hour of video per stage
@@ -186,8 +186,8 @@
 - [ ] Run everything on GPU and on CPU
 - [ ] Test a 1-hour video end to end on the RTX 3050 without crashing
 - [ ] Save results in `benchmarks/results/`
-- [ ] Add a CPU test with a tiny video to CI
-- [ ] Test coverage on core modules
+- [x] Add a CPU test with a tiny video to CI
+- [x] Test coverage on core modules
 
 **Done when:** one command reproduces all numbers and results are saved.
 
@@ -258,20 +258,20 @@
 Full table is in `PROJECT_OVERVIEW.md` section 11. Tick each one when its fix is in place and tested.
 
 - [ ] 1. Looks like a tutorial project: benchmarks, tests, CI, release, write-up
-- [x] 2. GPU out of memory: one model at a time, fp16, batch retry, CPU fallback
+- [~] 2. GPU out of memory: sequential loading and fp16 are in place. Inference recovery is tracked in [#2](https://github.com/Harshit-SE/VIDgen/issues/2).
 - [ ] 3. Slow on long videos: streaming, chunking, caching, progress bar
 - [ ] 4. Weak or fake accuracy claims: owner-made eval set, reproducible script
 - [ ] 5. CPU claim untested: CPU test in CI and benchmarks
 - [ ] 6. Scope creep: "Later" list is used, scope unchanged
 - [ ] 7. PyPI name clash: name checked in Phase 0
-- [x] 8. Install problems: README steps and `videosdk doctor`
-- [x] 9. Bad scene detection: segment limits, fallback, tested on 2 video types
+- [x] 8. Install problems: README setup and `videosdk doctor` are available.
+- [~] 9. Bad scene detection: scene detection and fallback work with defaults. Configurable duration bounds are tracked in [#3](https://github.com/Harshit-SE/VIDgen/issues/3).
 - [ ] 10. Nobody wants it: feedback from 3 to 5 people logged
 - [x] 11. Agent writes wrong code: tests per phase, pinned versions, owner reviews
 - [x] 12. Made-up text on silence: voice activity detection, tested on silent video
 - [x] 13. License problems: CC videos only, model licenses listed
 - [ ] 14. Large index: size measured and reported
-- [x] 15. Format changes: `schema_version` check in place
+- [x] 15. Format changes: `VideoIndex` checks schema and model configuration on reopen.
 - [ ] 16. Deadline slips: Phases 0 to 4 protected, polish cut first
 
 ---
@@ -294,3 +294,5 @@ Full table is in `PROJECT_OVERVIEW.md` section 11. Tick each one when its fix is
 | 2026-11-05 | Completed Phase 1: video reader, scene detection, CLIP ViT-B-32 visual embeddings, FAISS vector store, test suites, and end-to-end visual search demo. | src/videosdk/video/*, src/videosdk/models/clip_encoder.py, src/videosdk/store/vectors.py, tests/*, examples/visual_search_demo.py, TRACKER.md | Scene detection with HSV correlation accurately partitions video; 3-frame mean pooling with L2 normalization enables fast visual retrieval within memory bounds. |
 | 2026-11-06 | Completed Phase 2: FFmpeg audio extraction in reader.py, faster-whisper ASR wrapper with VAD & confidence filtering in asr.py, transcript alignment, MiniLM text embeddings in text_encoder.py, SQLite metadata store in metadata.py, and comprehensive unit tests. | `src/videosdk/video/reader.py`, `src/videosdk/models/asr.py`, `src/videosdk/models/text_encoder.py`, `src/videosdk/store/metadata.py`, `tests/*`, `TRACKER.md`, `notes.md` | Audio extraction to 16kHz mono WAV feeds into Whisper; Silero VAD prevents noise hallucination; MiniLM runs on CPU preserving all GPU VRAM; SQLite relational store maintains ACID segment metadata. |
 | 2026-11-10 | Completed Phase 3: Reciprocal Rank Fusion (RRF) in fusion.py, unified multi-modal Searcher in searcher.py with visual/speech/both modes, SearchResult packaging, format_timestamp helper, and test_fusion.py test suite. | `src/videosdk/search/fusion.py`, `src/videosdk/search/searcher.py`, `tests/test_fusion.py`, `TRACKER.md`, `notes.md` | Scale-invariant rank fusion resolves model score distribution mismatch; sequential execution of CLIP and MiniLM ensures GPU memory remains strictly within 4GB budget. |
+| 2026-11-29 | Audited the repository and fixed search limits, frame batching, model lifecycle, and FFmpeg output handling. | `src/videosdk/`, `tests/`, `examples/`, `scripts/`, `README.md`, `TRACKER.md` | Follow-up work is tracked in GitHub issues [#1](https://github.com/Harshit-SE/VIDgen/issues/1), [#2](https://github.com/Harshit-SE/VIDgen/issues/2), [#3](https://github.com/Harshit-SE/VIDgen/issues/3), [#4](https://github.com/Harshit-SE/VIDgen/issues/4), and [#5](https://github.com/Harshit-SE/VIDgen/issues/5). |
+| 2026-11-29 | Implemented the Phase 4 SDK and CLI, then wired the public API into the Phase 5 benchmark and collected 30 provisional eval queries. | `src/videosdk/`, `benchmarks/`, `.github/workflows/ci.yml`, `tests/`, `pyproject.toml`, `TRACKER.md` | Phase 4 persistence and the Phase 5 CPU integration suite were tested locally. [Issue #1](https://github.com/Harshit-SE/VIDgen/issues/1) is complete. The long-run benchmark results are tracked in Phase 5. |
