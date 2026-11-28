@@ -1,5 +1,6 @@
 """Video clipping utility using FFmpeg."""
 
+import math
 import shutil
 import subprocess
 from pathlib import Path
@@ -19,26 +20,33 @@ def cut_clip(video_path: str, start: float, end: float, output_path: str) -> str
     Returns:
         The output path string.
     """
-    if not Path(video_path).exists():
+    source = Path(video_path)
+    if not source.is_file():
         raise VideoNotFoundError(video_path)
+    if not (math.isfinite(start) and math.isfinite(end) and 0 <= start < end):
+        raise ValueError("Clip timestamps must be finite and satisfy 0 <= start < end")
+
+    destination = Path(output_path)
+    if destination.exists() and destination.samefile(source):
+        raise ValueError("Clip output must differ from the source video")
 
     ffmpeg_bin = shutil.which("ffmpeg")
     if not ffmpeg_bin:
         raise FFmpegNotFoundError()
 
-    duration = max(0.0, end - start)
+    destination.parent.mkdir(parents=True, exist_ok=True)
     cmd = [
         ffmpeg_bin,
         "-y",
         "-ss",
         str(start),
         "-i",
-        video_path,
+        str(source.resolve()),
         "-t",
-        str(duration),
+        str(end - start),
         "-c",
         "copy",
-        output_path,
+        str(destination.resolve()),
     ]
 
     result = subprocess.run(cmd, capture_output=True, text=True)

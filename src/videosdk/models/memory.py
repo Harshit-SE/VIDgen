@@ -36,17 +36,16 @@ def get_device(preference: str = "auto") -> Any:
 
 
 def get_gpu_memory() -> dict[str, float]:
-    """Return total, allocated, and free GPU memory in megabytes (MB)."""
+    """Return device-wide free and total GPU memory and this process's allocation in MB."""
     if not TORCH_AVAILABLE or not torch.cuda.is_available():
         return {"total_mb": 0.0, "allocated_mb": 0.0, "free_mb": 0.0}
 
-    total_bytes = torch.cuda.get_device_properties(0).total_memory
+    free_bytes, total_bytes = torch.cuda.mem_get_info(0)
     allocated_bytes = torch.cuda.memory_allocated(0)
-    reserved_bytes = torch.cuda.memory_reserved(0)
 
     total_mb = total_bytes / (1024 * 1024)
     allocated_mb = allocated_bytes / (1024 * 1024)
-    free_mb = (total_bytes - reserved_bytes) / (1024 * 1024)
+    free_mb = free_bytes / (1024 * 1024)
 
     return {
         "total_mb": round(total_mb, 2),

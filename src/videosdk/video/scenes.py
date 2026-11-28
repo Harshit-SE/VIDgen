@@ -226,6 +226,16 @@ def detect_scenes(
         List of (start_sec, end_sec) tuples covering the full video timeline.
     """
     cfg = config or Config()
+    if not (
+        math.isfinite(cfg.scene_sample_interval)
+        and cfg.scene_sample_interval > 0
+        and 0 < cfg.segment_min_seconds <= cfg.segment_max_seconds < math.inf
+        and 0 < cfg.segment_fallback_seconds < math.inf
+    ):
+        raise ValueError(
+            "Scene sample interval and segment durations must be finite and positive, "
+            "and the minimum segment duration cannot exceed the maximum"
+        )
     meta = get_video_metadata(path)
 
     # If video is shorter than minimum segment duration, return single segment

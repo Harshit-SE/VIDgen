@@ -9,6 +9,8 @@ Enforces memory safety for 4GB VRAM environments:
 
 import logging
 from collections.abc import Sequence
+from contextlib import closing
+from itertools import islice
 from pathlib import Path
 from typing import Any
 
@@ -43,8 +45,6 @@ class CLIPEncoder:
         if self.model is not None:
             return
 
-        import os
-
         import open_clip
 
         logger.info(
@@ -54,21 +54,12 @@ class CLIPEncoder:
             self.device,
         )
 
-        try:
-            model, _, preprocess = open_clip.create_model_and_transforms(
-                self.config.clip_model_name,
-                pretrained=self.config.clip_pretrained,
-                device=self.device,
-            )
-        except Exception as e:
-            # If network error or timeout occurs, attempt loading from offline local cache
-            logger.warning("Could not contact remote hub (%s). Trying offline cache.", e)
-            os.environ["HF_HUB_OFFLINE"] = "1"
-            model, _, preprocess = open_clip.create_model_and_transforms(
-                self.config.clip_model_name,
-                pretrained=self.config.clip_pretrained,
-                device=self.device,
-            )
+        tokenizer = open_clip.get_tokenizer(self.config.clip_model_name)
+        model, _, preprocess = open_clip.create_model_and_transforms(
+            self.config.clip_model_name,
+            pretrained=self.config.clip_pretrained,
+            device=self.device,
+        )
         model.eval()
 
         if self.device.type == "cuda":
@@ -76,7 +67,7 @@ class CLIPEncoder:
 
         self.model = model
         self.preprocess = preprocess
-        self.tokenizer = open_clip.get_tokenizer(self.config.clip_model_name)
+        self.tokenizer = tokenizer
 
     def encode_frames(self, frames: Sequence[np.ndarray]) -> np.ndarray:
         """Encode a sequence of RGB image frames into L2-normalized 512-dim vectors.
@@ -131,10 +122,10 @@ class CLIPEncoder:
 
     def unload(self) -> None:
         """Explicitly purge model weights and free GPU memory."""
-        unload_model(self.model)
         self.model = None
         self.preprocess = None
         self.tokenizer = None
+        unload_model(None)
 
 
 def embed_segments(
@@ -168,6 +159,8 @@ def embed_segments(
     cfg = config or Config()
     if not segments:
         return np.empty((0, cfg.clip_dim), dtype=np.float32)
+    if cfg.frames_per_segment <= 0 or cfg.clip_batch_size <= 0:
+        raise ValueError("frames_per_segment and clip_batch_size must be positive")
 
     # 1. Determine sample timestamps for each segment
     all_timestamps: list[float] = []
@@ -188,29 +181,22 @@ def embed_segments(
         all_timestamps.extend(seg_times)
         segment_frame_counts.append(len(seg_times))
 
-    # 2. Extract frames via generator
-    frames = list(iter_frames_at_times(file_path, all_timestamps))
-
-    # 3. Load encoder and compute embeddings in batches
+    # 2. Decode and embed at most one batch of frames at a time.
     encoder = CLIPEncoder(config=cfg, device=device)
-    encoder.load()
-
-    all_embeddings: list[np.ndarray] = []
-    batch_size = cfg.clip_batch_size
-
     try:
-        for i in range(0, len(frames), batch_size):
-            batch = frames[i : i + batch_size]
-            emb = encoder.encode_frames(batch)
-            all_embeddings.append(emb)
+        encoder.load()
+        frame_matrix = np.empty((len(all_timestamps), cfg.clip_dim), dtype=np.float32)
+        offset = 0
+        with closing(iter_frames_at_times(file_path, all_timestamps)) as frames:
+            while batch := list(islice(frames, cfg.clip_batch_size)):
+                next_offset = offset + len(batch)
+                frame_matrix[offset:next_offset] = encoder.encode_frames(batch)
+                offset = next_offset
+                del batch
+        if offset != len(all_timestamps):
+            raise RuntimeError("Video reader returned fewer frames than requested")
 
-        frame_matrix = (
-            np.vstack(all_embeddings)
-            if all_embeddings
-            else np.empty((0, cfg.clip_dim), dtype=np.float32)
-        )
-
-        # 4. Average frame vectors per segment and L2 normalize
+        # 3. Average frame vectors per segment and L2 normalize
         segment_embeddings = np.zeros((len(segments), cfg.clip_dim), dtype=np.float32)
         idx = 0
         for s_idx, count in enumerate(segment_frame_counts):
@@ -221,7 +207,7 @@ def embed_segments(
                 mean_vec = np.mean(seg_frames, axis=0)
                 norm = np.linalg.norm(mean_vec)
                 if norm > 1e-6:
-                    mean_vec = mean_vec / norm
+                    mean_vec /= norm
                 segment_embeddings[s_idx] = mean_vec
 
         return segment_embeddings

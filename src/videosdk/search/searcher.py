@@ -86,7 +86,7 @@ class Searcher:
             ValueError: If an unsupported search mode is specified.
         """
         clean_query = query.strip()
-        if not clean_query:
+        if not clean_query or top_k <= 0:
             return []
 
         mode = mode.lower().strip()
@@ -160,7 +160,7 @@ class Searcher:
         if self.visual_store.count() == 0:
             return []
 
-        resolved_device = get_device(device if isinstance(device, str) else "auto")
+        resolved_device = get_device(device) if isinstance(device, str) else device
         encoder = CLIPEncoder(config=self.config, device=resolved_device)
         encoder.load()
         try:

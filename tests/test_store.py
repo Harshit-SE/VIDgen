@@ -92,6 +92,17 @@ def test_vector_store_dimension_mismatch() -> None:
         store.search(wrong_dim_vec)
 
 
+def test_vector_store_search_limits_and_query_shape(tmp_path: Path) -> None:
+    store = VectorStore(path=tmp_path / "test.faiss", dim=2)
+    store.add(np.array([1.0, 0.0], dtype=np.float32))
+    for top_k in (0, -1):
+        scores, indices = store.search(np.array([1.0, 0.0]), top_k=top_k)
+        assert scores.size == indices.size == 0
+
+    with pytest.raises(ValueError, match="Query dimension mismatch"):
+        store.search(np.ones((2, 2)))
+
+
 def test_metadata_store_crud(tmp_path: Path) -> None:
     """Test creating tables, adding videos, adding segments, and querying them."""
     db_path = tmp_path / "meta.sqlite"

@@ -111,6 +111,8 @@ def embed_transcripts(
         2D numpy array of shape (len(transcripts), text_dim).
     """
     cfg = config or Config()
+    if len(transcripts) == 0:
+        return np.empty((0, cfg.text_dim), dtype=np.float32)
     encoder = TextEncoder(cfg)
     encoder.load()
     try:

@@ -157,6 +157,12 @@ def test_searcher_modes_and_fusion(
     # Speech candidates: segment 2 rank 1 (score 0.92), segment 3 rank 2 (score 0.60)
     searcher._speech_search = MagicMock(return_value=[(2, 0.92), (3, 0.60)])
 
+    for mode in ("visual", "speech", "both"):
+        assert searcher.search("dog", mode=mode, top_k=0) == []
+        assert searcher.search("dog", mode=mode, top_k=-1) == []
+    searcher._visual_search.assert_not_called()
+    searcher._speech_search.assert_not_called()
+
     # Test Visual Mode
     res_visual = searcher.search("dog", mode="visual", top_k=2)
     assert len(res_visual) == 2

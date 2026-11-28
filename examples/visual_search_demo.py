@@ -11,12 +11,8 @@ Pipeline:
 5. Unloads models to respect 4 GB VRAM limit.
 """
 
-import os
 import sys
 from pathlib import Path
-
-# Prefer local offline cache to prevent network timeouts
-os.environ.setdefault("HF_HUB_OFFLINE", "1")
 
 from videosdk.config import Config
 from videosdk.models.clip_encoder import CLIPEncoder, embed_segments

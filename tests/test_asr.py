@@ -114,6 +114,6 @@ def test_whisper_transcriber_mocked_transcription(tmp_path: Path) -> None:
 def test_whisper_transcriber_missing_audio_file() -> None:
     """Test that transcribe() raises FileNotFoundError when audio file is missing."""
     transcriber = WhisperTranscriber()
-    transcriber.model = MagicMock()
-    with pytest.raises(FileNotFoundError):
+    with patch.object(transcriber, "load") as load, pytest.raises(FileNotFoundError):
         transcriber.transcribe("nonexistent_audio.wav")
+    load.assert_not_called()

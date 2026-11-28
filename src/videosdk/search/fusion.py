@@ -36,8 +36,8 @@ def reciprocal_rank_fusion(
         Combined list of (item_id, fused_score) tuples sorted in descending order of fused_score.
         If no inputs or all empty lists are supplied, returns an empty list.
     """
-    if not ranked_lists:
-        return []
+    if k < 0:
+        raise ValueError("k must be non-negative")
 
     # Dictionary accumulating reciprocal rank scores for each unique item_id
     rrf_scores: dict[int, float] = {}
@@ -51,4 +51,3 @@ def reciprocal_rank_fusion(
 
     # Sort items by accumulated RRF score descending (highest score first)
     return sorted(rrf_scores.items(), key=lambda entry: entry[1], reverse=True)
-

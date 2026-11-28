@@ -111,12 +111,11 @@ class WhisperTranscriber:
         Returns:
             List of filtered TranscriptChunk objects.
         """
-        if self.model is None:
-            self.load()
-
         src = Path(audio_path)
         if not src.is_file():
             raise FileNotFoundError(f"Audio file not found: {audio_path}")
+        if self.model is None:
+            self.load()
 
         vad_params = dict(min_silence_duration_ms=500) if self.config.whisper_vad_filter else None
 
@@ -157,8 +156,8 @@ class WhisperTranscriber:
     def unload(self) -> None:
         """Purge model from memory and release VRAM/RAM immediately."""
         if self.model is not None:
-            unload_model(self.model)
             self.model = None
+            unload_model(None)
 
 
 def align_transcript_to_segments(

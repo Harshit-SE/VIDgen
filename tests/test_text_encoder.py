@@ -90,3 +90,9 @@ def test_embed_transcripts_helper() -> None:
         mock_load.assert_called_once()
         mock_encode.assert_called_once_with(["sample transcript"])
         mock_unload.assert_called_once()
+
+
+def test_embed_transcripts_empty_skips_model_loading() -> None:
+    with patch.object(TextEncoder, "load") as load:
+        assert embed_transcripts([], Config(text_dim=12)).shape == (0, 12)
+    load.assert_not_called()

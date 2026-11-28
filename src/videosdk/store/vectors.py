@@ -37,11 +37,14 @@ class VectorStore:
         If the file does not exist, initializes a new empty index.
         """
         if self.path.is_file():
-            self.index = faiss.read_index(str(self.path))
-            if self.index.d != self.dim:
+            index = faiss.read_index(str(self.path))
+            if index.d != self.dim:
                 raise ValueError(
-                    f"Index dimension mismatch: index has {self.index.d}, expected {self.dim}"
+                    f"Index dimension mismatch: index has {index.d}, expected {self.dim}"
                 )
+            if index.metric_type != faiss.METRIC_INNER_PRODUCT:
+                raise ValueError("Index metric mismatch: expected inner product")
+            self.index = index
         else:
             self.create()
 
@@ -60,6 +63,8 @@ class VectorStore:
         if vectors.ndim == 1:
             vectors = vectors.reshape(1, -1)
 
+        if vectors.ndim != 2:
+            raise ValueError("Vectors must be a 1D or 2D array")
         if vectors.shape[1] != self.dim:
             raise ValueError(
                 f"Vector dimension mismatch: got {vectors.shape[1]}, expected {self.dim}"
@@ -85,15 +90,17 @@ class VectorStore:
         Returns:
             Tuple of (scores, indices) as 1D arrays:
             - scores: similarity scores (higher is better, in [-1.0, 1.0])
-            - indices: integer segment IDs in the index
+            - indices: vector row positions in the index
         """
         if query.ndim == 1:
             query = query.reshape(1, -1)
 
-        if query.shape[1] != self.dim:
-            raise ValueError(f"Query dimension mismatch: got {query.shape[1]}, expected {self.dim}")
+        if query.shape != (1, self.dim):
+            raise ValueError(
+                f"Query dimension mismatch: expected shape ({self.dim},) or (1, {self.dim})"
+            )
 
-        if self.index is None or self.index.ntotal == 0:
+        if top_k <= 0 or self.index is None or self.index.ntotal == 0:
             return np.empty(0, dtype=np.float32), np.empty(0, dtype=np.int64)
 
         contiguous_query = np.ascontiguousarray(query, dtype=np.float32)
