@@ -1,5 +1,8 @@
 """Unit tests for videosdk.video.reader."""
 
+import shutil
+import subprocess
+import wave
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -139,3 +142,41 @@ def test_extract_audio_failure(sample_video: Path, tmp_path: Path) -> None:
         pytest.raises(RuntimeError, match="FFmpeg audio extraction failed"),
     ):
         extract_audio(sample_video, out_wav)
+
+
+@pytest.mark.integration
+def test_extract_audio_with_ffmpeg(sample_video: Path, tmp_path: Path) -> None:
+    ffmpeg = shutil.which("ffmpeg")
+    if ffmpeg is None:
+        pytest.skip("FFmpeg is required")
+
+    with pytest.raises(RuntimeError, match="FFmpeg audio extraction failed"):
+        extract_audio(sample_video, tmp_path / "no_audio.wav")
+
+    video_with_audio = tmp_path / "with_audio.mp4"
+    subprocess.run(
+        [
+            ffmpeg,
+            "-v",
+            "error",
+            "-i",
+            str(sample_video),
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440",
+            "-c:v",
+            "copy",
+            "-c:a",
+            "aac",
+            "-shortest",
+            str(video_with_audio),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    output = extract_audio(video_with_audio, tmp_path / "audio" / "track.wav")
+    with wave.open(output, "rb") as track:
+        assert track.getnchannels() == 1
+        assert track.getframerate() == 16000
+        assert track.getnframes() > 0

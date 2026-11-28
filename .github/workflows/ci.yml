@@ -22,5 +22,28 @@ jobs:
         run: ruff check src/ tests/
       - name: Type check with mypy
         run: mypy src/videosdk/ --ignore-missing-imports
-      - name: Run tests
-        run: pytest --tb=short -q
+      - name: Run offline tests and report coverage
+        env:
+          HF_HUB_OFFLINE: "1"
+        run: pytest -m "not integration" --cov=videosdk --cov-report=term-missing -q
+
+  cpu-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install CPU dependencies and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[dev]"
+      - name: Prepare OpenCLIP weights
+        run: python -c 'import torch; from videosdk.models.clip_encoder import CLIPEncoder; CLIPEncoder(device=torch.device("cpu")).load()'
+      - name: Run model and FFmpeg integration tests
+        env:
+          HF_HUB_OFFLINE: "1"
+          OMP_NUM_THREADS: "2"
+        run: pytest -m integration -q
