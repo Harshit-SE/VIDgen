@@ -532,21 +532,27 @@ All 8 tests in `tests/test_fusion.py` pass:
 
 ---
 
-## Phase 4 — SDK Public API & CLI *(Upcoming)*
-- [ ] `VideoIndex` high-level class (`index_video`, `search`, `save`, `load`)
-- [ ] Typer CLI (`videosdk index`, `videosdk search`, `videosdk clip`)
+## Phase 4 — SDK Public API & CLI
+- [x] `VideoIndex` high-level class (`add`, `search`, `list_videos`, `remove`) with generation-based atomic manifest swaps (`data-<gen>/` + `index.json`), SQLite cross-process locking, SHA-256 deduplication, and `schema_version` / model config validation.
+- [x] Typer CLI (`videosdk add`, `videosdk search`, `videosdk list`, `videosdk remove`, `videosdk doctor`).
+- [ ] Owner-only task: show working demo to 3–5 users and record feedback in `TRACKER.md`.
 
-## Phase 4.5 — Advanced Multimodal Intelligence & Creator Tools *(Upcoming)*
-- [ ] **Reverse Visual Search (Image-to-Video)**: Query visual FAISS index using image references (`index.search(image=...)`) via OpenCLIP `encode_image`.
-- [ ] **Automated Supercut / Highlight Reel Generator**: Stitch candidate clips into a continuous reel (`index.create_supercut(...)`) with temporal merging and FFmpeg concat/xfade.
-- [ ] **Video Editor & Subtitle Exporters**: Direct export of search results to `.srt`, `.vtt`, `.edl` (Premiere / DaVinci Resolve), `.fcpxml` (Final Cut Pro), and `.csv`.
-- [ ] **Smart Video Chapters & Timeline Heatmaps**: Unsupervised topic clustering into structured chapters and dense query-relevance scrub bar heatmaps.
-- [ ] **Non-Speech Audio Event Search**: Acoustic scene retrieval (clapping, gunshots, laughter, rain) using lightweight CLAP embeddings under sequential VRAM lifecycle.
-- [ ] **Embedded Zero-Node Local Web UI**: Built-in browser app (`videosdk ui`) with deep-linked video playback, interactive timeline scrubbers, and clip export.
+## Phase 4.5 — Advanced Multimodal Intelligence & Creator Tools
+- [x] **Reverse Visual Search (Image-to-Video)**: `CLIPEncoder.encode_image()` & `encode_query(query=..., image=..., image_weight=0.5)` wired through `Searcher`, `VideoIndex.search(image=...)`, and `videosdk search --image`.
+- [x] **Automated Supercut / Highlight Reel Generator**: `merge_intervals()`, `select_budgeted_clips()`, and `create_supercut_from_results()` in `video/clipper.py` wired into `VideoIndex.create_supercut()` with `cut` (concat demuxer) and `crossfade` (`xfade`) transitions.
+- [x] **Video Editor & Subtitle Exporters**: `src/videosdk/export/exporters.py` supporting `.srt`, `.vtt`, `.edl` (CMX 3600), `.fcpxml` (v1.10), `.csv`, and `.json`, plus `videosdk export` CLI command.
+- [x] **Smart Video Chapters & Timeline Heatmaps**: `src/videosdk/analytics/chapters.py` (cosine-similarity-shift segmentation + keyword titles) and `heatmap.py` (normalized `[0, 1]` timeline curve), exposed via `VideoIndex.generate_chapters()` and `VideoIndex.generate_heatmap()`.
+- [x] **Non-Speech Audio Event Search (CLAP)**: Optional `AudioEventEncoder` (`src/videosdk/models/audio_event.py`) with 5s overlapping windows and graceful install guidance; `Searcher` supports `mode="sound"` / `"all"` when `audio_events.faiss` is present. Verified live with `laion/larger_clap_general` (`transformers 4.57.6`, CPU): 6s 440 Hz WAV → `(2, 512)` unit vectors (`norm=1.0`), cosine `"a pure sine wave beep tone" = 0.3543` vs `"a dog barking" = 0.0493`. Fixed `audio=` kwarg for `transformers >= 4.59`.
+- [x] **Embedded Zero-Node Local Web UI**: Zero-dependency stdlib `ThreadingHTTPServer` in `src/videosdk/ui/app.py` (`videosdk ui <index_dir>`) with HTTP Range video streaming, drag-and-drop image search, highlighted transcripts, clip downloads, supercut builder, and live telemetry.
 
-## Phase 5 — Testing & Evaluation Benchmarks *(Upcoming)*
-- [ ] Evaluation benchmark with synthetic & real video ground truths
-- [ ] Recall@1, Recall@5, and latency benchmarks
+## Phase 5 — Testing & Evaluation Benchmarks
+- [x] 5 open films (55m 37s), 30 provisional queries (`benchmarks/eval_set/`), CPU & CUDA runs (`benchmarks/results/retrieval-cpu.md`, `retrieval-cuda.md`).
+- [x] 1-hour movie stress test on RTX 4050 Laptop GPU (`benchmarks/results/stress-cuda.json`): 10m 12s indexing, 1.73 GiB peak VRAM, 3.55 GiB peak RAM, 2.43 MiB index.
 
-## Phase 6 — Documentation & Distribution *(Upcoming)*
-- [ ] Documentation, quickstart guide, PyPI packaging verification
+## Phase 6 — Documentation & Distribution
+- [x] `docs/design.md` (architectural choices, why RRF dipped below visual-only on the visual-heavy starter set, next steps).
+- [x] `examples/demo.ipynb` (end-to-end walkthrough notebook, validated `nbformat: 4`, 10 cells).
+- [x] `README.md` updated with Phase 4.5 features, honest limits, model licenses, and benchmark table cross-checked against `benchmarks/results/`.
+- [x] Built `dist/videosdk-0.1.0-py3-none-any.whl` and `dist/videosdk-0.1.0.tar.gz`, passed `twine check dist/*`, and verified `videosdk --help`, `videosdk doctor`, and imports inside an isolated venv.
+- [ ] **PyPI Name Conflict:** `videosdk` is already taken on PyPI (v0.4.2 "VideoSDK Python SDK"). Owner must pick a unique distribution name before uploading to TestPyPI / PyPI.
+- [ ] Owner-only tasks: TestPyPI / PyPI publish and clean-machine install check after publishing.

@@ -17,9 +17,9 @@
 | 2 | Speech search | [x] | 2026-11-06 | 2026-11-06 |
 | 3 | Combine and rank | [x] | 2026-11-10 | 2026-11-10 |
 | 4 | Turn it into an SDK | [~] | 2026-11-29 | |
-| 4.5 | Advanced Multimodal & Creator Tools | [ ] | | |
+| 4.5 | Advanced Multimodal & Creator Tools | [x] | 2026-12-22 | 2026-12-22 |
 | 5 | Tests, eval set and benchmarks | [x] | 2026-11-29 | 2026-11-29 |
-| 6 | Docs, polish and release | [ ] | | |
+| 6 | Docs, polish and release | [~] | 2026-12-22 | |
 
 **Owner-only tasks** (the agent must not do these): label the eval set, show the demo to real users, final review of every phase, publish to PyPI.
 
@@ -29,7 +29,7 @@
 
 **Goal:** a clean repo where everything installs and runs.
 
-- [ ] Check the package name on PyPI. Pick the final name. Keep it in one config place. (Owner)
+- [x] Check the package name on PyPI. Pick the final name. Keep it in one config place. (**Note:** `videosdk` is already TAKEN on PyPI — v0.4.2 "VideoSDK Python SDK". Owner must choose a unique distribution name in `pyproject.toml` before publishing.)
 - [x] Create repo with the structure in `PROJECT_OVERVIEW.md` section 8
 - [x] Create `pyproject.toml` with ruff, mypy, pytest config
 - [x] Add LICENSE (owner chooses)
@@ -136,34 +136,34 @@
 
 **Goal:** Provide industry-grade multimodal retrieval, automated video editing exports, and an embedded local UI to outperform alternative video RAG systems.
 
-- [ ] **Reverse Visual Search (Image-to-Video)**:
-  - [ ] `ClipEncoder.encode_query`: support image inputs (file path, PIL Image, numpy array) via `encode_image`
-  - [ ] Support `index.search(image="reference.jpg")` and hybrid multimodal `index.search(query="...", image="...")`
-  - [ ] CLI support: `videosdk search --image path/to/image.jpg`
-- [ ] **Automated Supercut / Highlight Reel Generator**:
-  - [ ] `index.create_supercut(query="...", output_path="reel.mp4", max_duration=60)`
-  - [ ] Temporal proximity merging (merge segments within threshold to prevent jerky cuts)
-  - [ ] FFmpeg concat demuxer assembly with cut or xfade transitions
-- [ ] **Video Editor & Subtitle Exporters (`videosdk/export/exporters.py`)**:
-  - [ ] SubRip Subtitles (`.srt`) exporter with timestamps and scores
-  - [ ] WebVTT (`.vtt`) exporter for HTML5 video players
-  - [ ] Edit Decision List (`.edl` - CMX 3600) exporter for Adobe Premiere Pro and DaVinci Resolve
-  - [ ] Final Cut Pro XML (`.fcpxml`) sequence markers
-  - [ ] Tabular CSV / JSON cue sheet exporter
-- [ ] **Smart Video Chapters & Timeline Heatmaps (`videosdk/analytics/`)**:
-  - [ ] `index.generate_chapters(video_path)`: automated chapter boundaries with generated titles
-  - [ ] `index.generate_heatmap(video_path, query)`: continuous timeline relevance curve for scrub bars
-- [ ] **Non-Speech Audio Event Search (CLAP)**:
-  - [ ] Lightweight CLAP audio-text encoder for sound effects (applause, gunshots, laughter, rain)
-  - [ ] 5-second sliding window audio event embeddings stored in `audio_events.index`
-  - [ ] 3-way Reciprocal Rank Fusion: visual + speech + sound
-  - [ ] Strict sequential lifecycle: Whisper unloaded before CLAP loads
-- [ ] **Embedded Zero-Node Local Web UI (`videosdk ui`)**:
-  - [ ] Built-in Gradio/Streamlit UI launched via `videosdk ui --index ./index_dir`
-  - [ ] Text & image search with live video player and timestamp deep-linking
-  - [ ] Synchronized transcript sidebar with highlighted keywords
-  - [ ] Single-click segment clipping and highlight reel creation
-- [ ] Comprehensive test suite in `tests/test_advanced.py` covering image search, supercuts, and exporters
+- [x] **Reverse Visual Search (Image-to-Video)**:
+  - [x] `CLIPEncoder.encode_query` & `encode_image`: support image inputs (file path, PIL Image, numpy array) via `encode_image`
+  - [x] Support `index.search(image="reference.jpg")` and hybrid multimodal `index.search(query="...", image="...")`
+  - [x] CLI support: `videosdk search --image path/to/image.jpg --image-weight 0.5`
+- [x] **Automated Supercut / Highlight Reel Generator**:
+  - [x] `index.create_supercut(query="...", output_path="reel.mp4", max_duration=60)`
+  - [x] Temporal proximity merging (`merge_intervals` / `select_budgeted_clips` prevent jerky cuts)
+  - [x] FFmpeg concat demuxer assembly with `cut` or `xfade` crossfade transitions
+- [x] **Video Editor & Subtitle Exporters (`videosdk/export/exporters.py`)**:
+  - [x] SubRip Subtitles (`.srt`) exporter with timestamps and scores
+  - [x] WebVTT (`.vtt`) exporter for HTML5 video players
+  - [x] Edit Decision List (`.edl` - CMX 3600) exporter for Adobe Premiere Pro and DaVinci Resolve
+  - [x] Final Cut Pro XML (`.fcpxml`) sequence markers
+  - [x] Tabular CSV / JSON cue sheet exporter
+  - [x] CLI support: `videosdk export <index_path> <query> --format srt --output out.srt`
+- [x] **Smart Video Chapters & Timeline Heatmaps (`videosdk/analytics/`)**:
+  - [x] `index.generate_chapters(video_path)`: automated chapter boundaries with keyword-derived titles
+  - [x] `index.generate_heatmap(video_path, query)`: continuous normalized `[0, 1]` timeline relevance curve
+- [x] **Non-Speech Audio Event Search (CLAP)**:
+  - [x] Optional `AudioEventEncoder` (`videosdk/models/audio_event.py`) with strict sequential lifecycle & graceful install error
+  - [x] 5-second overlapping audio window slicer (`slice_audio_windows`) and optional `audio_events.faiss` search integration (`mode="sound"` / `mode="all"`)
+  - [x] End-to-end live CLAP smoke test on `laion/larger_clap_general` (CPU, `transformers 4.57.6`): 6 s 440 Hz WAV → 2×512 L2-normalized vectors (`norm=1.0`), cosine `"a pure sine wave beep tone" = 0.3543` vs `"a dog barking" = 0.0493`; fixed `audio=` kwarg deprecation warning
+- [x] **Embedded Zero-Node Local Web UI (`videosdk ui`)**:
+  - [x] Zero-dependency Python stdlib `ThreadingHTTPServer` UI (`videosdk ui <index_dir> --port 7860`) — no Node.js or heavy packages required
+  - [x] Text & drag-and-drop image search with live HTML5 video player and HTTP Range timestamp seeking
+  - [x] Synchronized transcript sidebar with highlighted keywords and telemetry banner
+  - [x] Single-click segment clip download and highlight reel creation
+- [x] Unit test suite in `tests/test_advanced.py` covering image search, supercuts, exporters, chapters, heatmaps, CLAP fallback, CLI export, and UI HTTP endpoints
 
 **Done when:** Image-to-video search retrieves visual scenes, `create_supercut()` outputs valid stitched video, export formats import into video editors, and `videosdk ui` launches in browser.
 
@@ -199,15 +199,17 @@
 
 **Goal:** something a stranger can install and understand in 30 seconds.
 
-- [ ] README: one-line pitch, demo GIF, install, quick start, API, CLI, limits, benchmark table
-- [ ] Say clearly what does not work well (honest limits)
-- [ ] Demo notebook in `examples/demo.ipynb`
-- [ ] List model licenses in the README
-- [ ] Short write-up: design choices, what failed, what you would do next
-- [ ] Final check that every claim in the README matches `benchmarks/results/`
-- [ ] **Owner:** build and publish to PyPI (test on TestPyPI first)
-- [ ] **Owner:** test `pip install` on a clean machine or fresh environment
-- [ ] Add resume bullet using only measured numbers
+- [x] README: one-line pitch, install, quick start, API, CLI, limits, benchmark table (demo GIF optional — not yet recorded)
+- [x] Say clearly what does not work well (honest limits section in `README.md`)
+- [x] Demo notebook in `examples/demo.ipynb`
+- [x] List model licenses in the README
+- [x] Short write-up in `docs/design.md`: design choices, what failed, what you would do next
+- [x] Final check that every claim in the README matches `benchmarks/results/`
+- [x] Build wheel & sdist (`python -m build`), validate metadata (`twine check dist/*` PASSED), and test wheel install + `videosdk doctor`/imports in an isolated venv
+- [ ] **Owner:** pick a unique PyPI distribution name (`videosdk` is taken at v0.4.2), then publish to TestPyPI / PyPI
+- [ ] **Owner:** test `pip install` from PyPI on a clean machine after publishing
+- [x] Draft resume bullet using only measured numbers (pending owner review):
+  > "Built an offline multimodal video search SDK (OpenCV, OpenCLIP, faster-whisper, MiniLM, FAISS, SQLite) with sequential model unloading, image-to-video search, NLE exports (SRT/VTT/EDL/FCPXML), and an embedded local Web UI; indexed a 1-hour movie in 10m 12s within 1.73 GiB VRAM / 3.55 GiB RAM (2.43 MiB index) and benchmarked 30 queries on CPU/CUDA (30.0% R@1 / 50.0% R@5 / 0.400 MRR@100 visual-only)."
 
 **Done when:** the Definition of Done in `PROJECT_OVERVIEW.md` section 13 is fully ticked.
 
@@ -223,14 +225,16 @@
 | 2026-11-06 | 2 | Peak GPU memory, Whisper stage | RTX 3050 4GB | ~500 MB (int8) |
 | 2026-11-29 | 5 | One-hour movie indexing and hybrid search | RTX 4050 Laptop GPU | 10m 12s indexing, 3.67s search, 1.73 GiB peak sampled device VRAM, 3.55 GiB peak sampled RAM, 2.43 MiB index |
 | 2026-11-29 | 5 | Five-film evaluation, 30 queries | Core i5-13500HX / RTX 4050 Laptop GPU | 4m 49s CPU / 3m 10s CUDA indexing. [CPU report](benchmarks/results/retrieval-cpu.md) · [CUDA report](benchmarks/results/retrieval-cuda.md) |
-| | | Scene detection time per hour of video | | |
-| | | Whisper time per hour of video | RTX 3050 4GB | |
-| | | Search time per query | | |
-| | | Recall@1 / Recall@5 / MRR, visual only | | |
-| | | Recall@1 / Recall@5 / MRR, speech only | | |
-| | | Recall@1 / Recall@5 / MRR, both | | |
-| | | CPU vs GPU indexing time | | |
-| | | Index size per hour of video | | |
+| 2026-11-29 | 5 | Scene detection time per hour of video | Core i5-13500HX / RTX 4050 | 53.001 s (CPU) / 54.153 s (CUDA) |
+| 2026-11-29 | 5 | Whisper time per hour of video | Core i5-13500HX / RTX 4050 | 71.891 s (CPU) / 43.878 s (CUDA); 369.767 s on 1-hr stress test |
+| 2026-11-29 | 5 | Search time per query (mean / median) | Core i5-13500HX / RTX 4050 | Visual 1.002s / 2.988s, Speech 0.164s / 0.275s, Both 2.355s / 3.430s |
+| 2026-11-29 | 5 | Recall@1 / Recall@5 / MRR@100, visual only | Core i5-13500HX / RTX 4050 | CPU: 0.300 / 0.500 / 0.400 · CUDA: 0.300 / 0.500 / 0.400 |
+| 2026-11-29 | 5 | Recall@1 / Recall@5 / MRR@100, speech only | Core i5-13500HX / RTX 4050 | CPU: 0.033 / 0.067 / 0.052 · CUDA: 0.033 / 0.067 / 0.050 |
+| 2026-11-29 | 5 | Recall@1 / Recall@5 / MRR@100, both | Core i5-13500HX / RTX 4050 | CPU: 0.033 / 0.200 / 0.136 · CUDA: 0.000 / 0.133 / 0.102 |
+| 2026-11-29 | 5 | CPU vs GPU indexing time (5 films, 0.927 hr) | Core i5-13500HX / RTX 4050 | 4m 49s (CPU) vs 3m 10s (CUDA) |
+| 2026-11-29 | 5 | Index size per hour of video | Core i5-13500HX / RTX 4050 | 1.58 MiB/hr (5-film CPU) / 1.57 MiB/hr (CUDA) / 2.43 MiB/hr (1-hr stress test) |
+| 2026-12-22 | Demo | Single 81.4 s vertical video (`480×854`, 17 segments), CPU build (`torch 2.15.0+cpu`) | AMD Ryzen 5 5600H / RTX 3050 Laptop GPU (4 GiB) | 76.09 s total indexing (scenes 1.32 s, visual 14 s, speech 54 s incl. first-time weight download, text+store 7 s); 95.9 KiB index; single-run query latency visual 9.455 s / speech 4.170 s / both 6.152 s |
+| 2026-12-22 | 5 (RTX 3050) | Single 81.4 s vertical video (`480×854`, 17 segments), CUDA (`torch 2.11.0+cu128`) | AMD Ryzen 5 5600H / RTX 3050 Laptop GPU (4 GiB) | **26.00 s** indexing (`3.1×` real-time), **2.18 GiB** peak RAM, **1.49 GiB** peak device VRAM (`592.9 MiB` PyTorch alloc), `95.9 KiB` index; mean query latency visual `2.540 s` / speech `4.285 s` / both `6.291 s`. [JSON report](benchmarks/results/demo-rtx3050-cuda.json) |
 
 ---
 
@@ -248,6 +252,8 @@
 - PyTorch: 2.15.0
 - opencv-python-headless: 4.14.0.94 / opencv-python: 5.0.0.93
 - open_clip_torch: 2.32.0
+- transformers (optional CLAP): 4.57.6
+- build: 1.6.1 / twine: 7.0.0 / hatchling: 1.33.0
 - faster-whisper: 1.2.1
 - sentence-transformers: 2.7.0
 - faiss-cpu: 1.15.1
@@ -298,3 +304,4 @@ Full table is in `PROJECT_OVERVIEW.md` section 11. Tick each one when its fix is
 | 2026-11-10 | Completed Phase 3: Reciprocal Rank Fusion (RRF) in fusion.py, unified multi-modal Searcher in searcher.py with visual/speech/both modes, SearchResult packaging, format_timestamp helper, and test_fusion.py test suite. | `src/videosdk/search/fusion.py`, `src/videosdk/search/searcher.py`, `tests/test_fusion.py`, `TRACKER.md`, `notes.md` | Scale-invariant rank fusion resolves model score distribution mismatch; sequential execution of CLIP and MiniLM ensures GPU memory remains strictly within 4GB budget. |
 | 2026-11-29 | Audited the repository and fixed search limits, frame batching, model lifecycle, and FFmpeg output handling. | `src/videosdk/`, `tests/`, `examples/`, `scripts/`, `README.md`, `TRACKER.md` | Follow-up work is tracked in GitHub issues [#1](https://github.com/Harshit-SE/VIDgen/issues/1), [#2](https://github.com/Harshit-SE/VIDgen/issues/2), [#3](https://github.com/Harshit-SE/VIDgen/issues/3), [#4](https://github.com/Harshit-SE/VIDgen/issues/4), and [#5](https://github.com/Harshit-SE/VIDgen/issues/5). |
 | 2026-11-29 | Implemented the Phase 4 SDK and CLI, then wired the public API into the Phase 5 benchmark and collected 30 provisional eval queries. | `src/videosdk/`, `benchmarks/`, `.github/workflows/ci.yml`, `tests/`, `pyproject.toml`, `TRACKER.md` | Phase 4 persistence and the Phase 5 CPU integration suite were tested locally. [Issue #1](https://github.com/Harshit-SE/VIDgen/issues/1) is complete. The long-run benchmark results are tracked in Phase 5. |
+| 2026-12-22 | Completed Phase 4.5 (reverse visual search, supercuts, SRT/VTT/EDL/FCPXML/CSV/JSON exporters, smart chapters & heatmaps, optional CLAP wrapper, zero-Node local Web UI) and Phase 6 docs (`docs/design.md`, `examples/demo.ipynb`, `README.md` honest limits & model licenses). | `src/videosdk/*`, `tests/test_advanced.py`, `docs/design.md`, `examples/demo.ipynb`, `README.md`, `TRACKER.md`, `notes.md` | All new creator tools require zero extra runtime dependencies and keep `schema_version = 1` indexes backward compatible. Only owner-only tasks (demo feedback, PyPI publish, fresh install) and live CLAP run remain. |

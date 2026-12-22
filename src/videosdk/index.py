@@ -15,6 +15,8 @@ import av
 import numpy as np
 from tqdm import tqdm
 
+from videosdk.analytics.chapters import generate_chapters as _generate_chapters
+from videosdk.analytics.heatmap import generate_heatmap as _generate_heatmap
 from videosdk.config import Config
 from videosdk.errors import IndexVersionError, InvalidVideoError, VideoNotFoundError, VideoSDKError
 from videosdk.models.asr import WhisperTranscriber, align_transcript_to_segments
@@ -24,7 +26,8 @@ from videosdk.models.text_encoder import embed_transcripts
 from videosdk.search.searcher import Searcher
 from videosdk.store.metadata import MetadataStore
 from videosdk.store.vectors import VectorStore
-from videosdk.types import SearchResult
+from videosdk.types import Chapter, SearchResult
+from videosdk.video.clipper import create_supercut_from_results
 from videosdk.video.reader import compute_file_hash, extract_audio, get_video_metadata
 from videosdk.video.scenes import detect_scenes
 
@@ -232,15 +235,160 @@ class VideoIndex:
                 visual.save()
                 text.save()
 
-    def search(self, query: str, top_k: int = 5, mode: str = "both") -> list[SearchResult]:
-        """Return ranked visual, speech, or hybrid matches."""
+    def _optional_audio_store(self, directory: Path) -> VectorStore | None:
+        audio_path = directory / "audio_events.faiss"
+        if not audio_path.is_file():
+            return None
+        store = VectorStore(audio_path, self.config.clap_dim)
+        store.load()
+        return store
+
+    def search(
+        self,
+        query: str = "",
+        top_k: int = 5,
+        mode: str = "both",
+        *,
+        image: str | Path | Any = None,
+        image_weight: float = 0.5,
+    ) -> list[SearchResult]:
+        """Return ranked visual, speech, sound, or hybrid matches."""
+        with self._lock():
+            active = self._active()
+            visual, text = self._vectors(active)
+            audio = self._optional_audio_store(active)
+            with MetadataStore(active / "meta.sqlite") as db:
+                return Searcher(visual, text, db, self.config, audio_store=audio).search(
+                    query,
+                    top_k,
+                    mode,
+                    self.device,
+                    image=image,
+                    image_weight=image_weight,
+                )
+
+    def create_supercut(
+        self,
+        query: str = "",
+        output_path: str | Path = "supercut.mp4",
+        *,
+        max_duration: float = 60.0,
+        clip_padding: float = 0.5,
+        merge_threshold: float = 2.0,
+        transition: str | None = "cut",
+        crossfade_duration: float = 0.5,
+        top_k: int = 20,
+        mode: str = "both",
+        image: str | Path | Any = None,
+        image_weight: float = 0.5,
+    ) -> str:
+        """Search and compile matching video moments into a single highlight reel MP4."""
+        results = self.search(
+            query,
+            top_k=top_k,
+            mode=mode,
+            image=image,
+            image_weight=image_weight,
+        )
+        return create_supercut_from_results(
+            results,
+            output_path=output_path,
+            max_duration=max_duration,
+            clip_padding=clip_padding,
+            merge_threshold=merge_threshold,
+            transition=transition,
+            crossfade_duration=crossfade_duration,
+        )
+
+    def generate_chapters(
+        self,
+        video_path: str | Path,
+        min_chapter_duration: float = 60.0,
+        similarity_threshold: float = 0.72,
+    ) -> list[Chapter]:
+        """Segment an indexed video into logical chapters using embeddings and transcripts."""
+        path = str(Path(video_path).resolve())
+        with self._lock():
+            active = self._active()
+            visual, _ = self._vectors(active)
+            with MetadataStore(active / "meta.sqlite") as db:
+                video = db.get_video(path)
+                if video is None:
+                    raise VideoNotFoundError(str(video_path))
+                segments = db.get_segments_for_video(int(video["video_id"]))
+                if not segments:
+                    return []
+                vectors = np.stack(
+                    [
+                        np.asarray(visual.index.reconstruct(int(seg["visual_index_id"])))
+                        for seg in segments
+                    ]
+                )
+        return _generate_chapters(
+            segments,
+            visual_vectors=vectors,
+            min_chapter_duration=min_chapter_duration,
+            similarity_threshold=similarity_threshold,
+        )
+
+    def generate_heatmap(
+        self,
+        video_path: str | Path,
+        query: str = "",
+        step_seconds: float = 2.0,
+        *,
+        image: str | Path | Any = None,
+        image_weight: float = 0.5,
+    ) -> list[dict[str, float]]:
+        """Compute a continuous [0.0, 1.0] visual relevance curve for a video timeline."""
+        if not query.strip() and image is None:
+            raise ValueError("Provide at least one of 'query' or 'image'.")
+        path = str(Path(video_path).resolve())
         with self._lock():
             active = self._active()
             visual, text = self._vectors(active)
             with MetadataStore(active / "meta.sqlite") as db:
-                return Searcher(visual, text, db, self.config).search(
-                    query, top_k, mode, self.device
+                video = db.get_video(path)
+                if video is None:
+                    raise VideoNotFoundError(str(video_path))
+                segments = db.get_segments_for_video(int(video["video_id"]))
+                if not segments:
+                    return []
+                vectors = np.stack(
+                    [
+                        np.asarray(visual.index.reconstruct(int(seg["visual_index_id"])))
+                        for seg in segments
+                    ]
+                ).astype(np.float32)
+                query_vec = Searcher(visual, text, db, self.config).encode_visual_query(
+                    query=query.strip(),
+                    image=image,
+                    device=self.device,
+                    image_weight=image_weight,
                 )
+                scores = (vectors @ query_vec.reshape(-1)).astype(np.float32)
+                duration = float(video["duration"])
+        return _generate_heatmap(duration, segments, scores, step_seconds=step_seconds)
+
+    def get_stats(self) -> dict[str, int | float]:
+        """Return summary statistics for the active index generation."""
+        with self._lock():
+            active = self._active()
+            with MetadataStore(active / "meta.sqlite") as db:
+                videos = db.list_videos()
+            total_duration = sum(float(v["duration"]) for v in videos)
+            total_segments = sum(int(v["segment_count"]) for v in videos)
+            index_bytes = sum(
+                item.stat().st_size for item in active.iterdir() if item.is_file()
+            )
+            if self._manifest.is_file():
+                index_bytes += self._manifest.stat().st_size
+            return {
+                "video_count": len(videos),
+                "segment_count": total_segments,
+                "total_duration_seconds": round(total_duration, 2),
+                "index_bytes": index_bytes,
+            }
 
     def list_videos(self) -> list[str]:
         """Return the canonical paths of indexed videos."""

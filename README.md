@@ -86,7 +86,12 @@ Unlike cloud-dependent video search services, VideoSDK requires **no external AP
 - ⚡ **Sequential Model Loading:** The visual and speech search paths load encoders on demand and release them after each stage. Sentence-Transformers runs on CPU.
 - 🎬 **Scene Segmentation:** HSV histogram correlation detects scene boundaries. Segmentation targets 2–30 second clips and falls back to 10-second windows for static videos.
 - 🎙️ **Hallucination-Resistant Speech Transcription:** `faster-whisper` integrated with Silero Voice Activity Detection (VAD) automatically skips silence and filters low-confidence artifacts (`avg_logprob < -1.0`).
-- ✂️ **Video Clipping:** Export matched highlights using FFmpeg stream copy. Clip boundaries can depend on the source keyframes.
+- ✂️ **Video Clipping & Supercuts:** Export matched highlights using FFmpeg stream copy, or compile multi-hit highlight reels via `index.create_supercut()` with interval merging and cut/crossfade transitions.
+- 🖼️ **Reverse Visual Search:** Query indexed videos with a reference image (`index.search(image="ref.jpg")`) or blend text + image embeddings.
+- 🧾 **NLE & Subtitle Exports:** Export search hits directly to `.srt`, `.vtt`, `.edl` (CMX 3600 for Premiere / DaVinci Resolve), `.fcpxml` (Final Cut Pro XML), `.csv`, and `.json`.
+- 📊 **Smart Chapters & Timeline Heatmaps:** Segment long videos into topic-labeled chapters (`generate_chapters()`) and generate normalized `[0, 1]` query-relevance curves (`generate_heatmap()`).
+- 🎧 **Optional Non-Speech Sound Events (CLAP):** Plug in optional `transformers`-backed CLAP embeddings (`AudioEventEncoder`) for searching sound effects under strict sequential memory rules.
+- 🖥️ **Zero-Node Local Web UI:** Launch an embedded HTML5 search interface with `videosdk ui <index_dir>` (no Node.js build step required, HTTP Range seeking, transcript highlights, and one-click clip download).
 - 📦 **Embedded Storage:** Self-contained file-based storage using SQLite for structured metadata and FAISS (`IndexFlatIP`) for vector similarity. Zero external database servers required.
 
 ---
@@ -444,6 +449,16 @@ videosdk list my_index
 
 # Remove a video from the index
 videosdk remove my_index ./recordings/presentation.mp4
+
+# Reverse visual search using a reference image
+videosdk search my_index --image ./reference.jpg --top-k 5
+
+# Export search results for VLC / DaVinci Resolve / Premiere
+videosdk export my_index "quantum computing" --format srt --output hits.srt
+videosdk export my_index "quantum computing" --format edl --output timeline.edl
+
+# Launch embedded local Web UI (no Node.js required)
+videosdk ui my_index --port 7860
 ```
 
 ---
@@ -483,9 +498,34 @@ A separate one-hour movie indexed in **10m 12s** on the RTX 4050, with **1.73 Gi
 peak sampled device VRAM and **3.55 GiB** peak sampled RAM. The subsequent hybrid
 query returned a match. [Stress-test measurements](benchmarks/results/stress-cuda.json)
 
+### Single-Video Benchmark (RTX 3050 Laptop — CUDA vs CPU Build)
+
+Measured on Windows 11 with an **AMD Ryzen 5 5600H** and **NVIDIA GeForce RTX 3050 Laptop GPU (4096 MiB)** using FFmpeg 9.1 and Python 3.11.0 on an **`81.4 s` vertical MP4** (`480×854`, `24 fps`, `1953` frames, `17` segments, **`98,222` bytes** index). [RTX 3050 CUDA JSON report](benchmarks/results/demo-rtx3050-cuda.json)
+
+| Run | PyTorch Build | Indexing Time | Peak RAM | Peak Device VRAM | Visual Query (mean) | Speech Query (mean) | Hybrid Query (mean) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **RTX 3050 (CUDA)** | `2.11.0+cu128` | **26.00 s** (`3.1×` real-time) | **2.18 GiB** | **1.49 GiB** (`592.9 MiB` PyTorch alloc) | **2.54 s** | 4.29 s | 6.29 s |
+| **CPU build (incl. weight download)** | `2.15.0+cpu` | 76.09 s | — | — | 9.46 s *(1st cold load)* | 4.17 s | 6.15 s |
+
+- **CUDA stage breakdown (`26.00 s` total):** `scenes` `1.64 s` · `visual` (OpenCLIP fp16) `~14 s` · `speech` (FFmpeg + Whisper `base` int8) `~5 s` · `text` (MiniLM) + `store` `~4 s`.
+- **Query latency:** Mean across 3 queries per mode (`"person"`, `"curse"`, `"gold shadow"`) including cold encoder load/unload on each call.
+- **Prior RTX 3050 GPU memory checks (Phases 1–2):** `~1.4 GB` peak VRAM (OpenCLIP fp16), `~500 MB` peak VRAM (Whisper `base` int8).
+
+> Full 5-film evaluation and 1-hour stress test were measured on the RTX 4050 above; running the same multi-film set on the RTX 3050 is optional follow-up work.
+
+## ⚠️ Known Limits (Honest)
+
+- **Cold query latency:** Search currently loads and unloads encoders per call, so CUDA mean query latency in the Phase 5 benchmark is ~3.0 s (visual) / ~3.4 s (hybrid). Keeping a warm daemon is planned future work.
+- **Unweighted RRF on visual-heavy queries:** On our visual-centric 30-query starter set, unweighted hybrid RRF (`3.3%` R@1 CPU / `0.0%` R@1 CUDA) scored below visual-only (`30.0%` R@1) because sparse/unrelated speech matches dilute visual ranks. See [docs/design.md](docs/design.md) for the full analysis.
+- **Keyframe-aligned clipping:** `cut_clip()` uses FFmpeg `-c copy` for speed, so start/end times snap to the nearest source keyframe.
+- **Gradual transitions & dark scenes:** HSV histogram scene detection can miss slow cross-fades or under-split low-contrast dark footage.
+- **Optional CLAP weights:** Non-speech audio-event search (`videosdk.models.audio_event`) requires installing `transformers` and downloading CLAP model weights (~600 MB+). It is kept optional so the core SDK remains lightweight.
+- **Automatic OOM batch recovery during inference:** Sequential unloading and fp16 are active; full `oom_retry()` integration into CLIP encoding is tracked in issue #2.
+- **RTX 3050 5-film & 1-hr stress test optional:** The 1-hour stress test (`1.73 GiB` peak VRAM) and 5-film benchmark ran on an RTX 4050 Laptop GPU. The RTX 3050 Laptop GPU is verified on a real single-video CUDA run (`26.00 s` for `81.4 s`, **`1.49 GiB`** peak device VRAM, **`592.9 MiB`** peak PyTorch alloc).
+
 ## 🗺️ Roadmap & Development Tracker
 
-Development progress is tracked across 6 discrete phases as detailed in [TRACKER.md](TRACKER.md):
+Development progress is tracked in [TRACKER.md](TRACKER.md):
 
 | Phase | Milestone | Focus Areas | Status |
 |:---:|---|---|:---:|
@@ -493,9 +533,12 @@ Development progress is tracked across 6 discrete phases as detailed in [TRACKER
 | **1** | **Visual Search Prototype** | OpenCV reader, HSV scene detection, OpenCLIP embedding, FAISS index | ✅ Completed |
 | **2** | **Speech Search** | FFmpeg audio extraction, `faster-whisper` + VAD, MiniLM embeddings, SQLite | ✅ Completed |
 | **3** | **Multimodal Fusion** | Reciprocal Rank Fusion (RRF), cross-modal coordinator, typed search results | ✅ Completed |
-| **4** | **Public SDK & CLI** | `VideoIndex` class, Typer CLI commands, error management, docstrings | ✅ Implemented |
+| **4** | **Public SDK & CLI** | `VideoIndex` class, Typer CLI commands, error management, docstrings | 🟡 Implemented (awaiting owner demo feedback) |
+| **4.5** | **Multimodal & Creator Tools** | Image search, supercuts, SRT/VTT/EDL/FCPXML/CSV/JSON exports, chapters, heatmaps, optional CLAP, zero-Node Web UI | ✅ Implemented (CLAP optional) |
 | **5** | **Evaluation & Benchmarks**| Starter evaluation set, Recall@1/5, MRR, speed/memory profiling | ✅ Measured |
-| **6** | **Release & Distribution** | PyPI publishing, demo notebook, full documentation | 📅 Planned |
+| **6** | **Release & Distribution** | Demo notebook, design write-up, README polish, model licenses, PyPI release | 🟡 Docs complete (PyPI publish pending owner) |
+
+See [docs/design.md](docs/design.md) for architectural rationale, what failed in benchmarks, and next steps. See [examples/demo.ipynb](examples/demo.ipynb) for an interactive walkthrough notebook.
 
 ---
 
@@ -574,6 +617,19 @@ We welcome community contributions! Please follow these steps:
 ## 📄 License & Attributions
 
 This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+
+### Model & Tool Licenses
+
+| Component / Model | Default Artifact | License |
+| --- | --- | --- |
+| **VideoSDK** | This repository | MIT |
+| **OpenCLIP** (`ViT-B-32` / `laion2b_s34b_b79K`) | Vision-text embeddings | MIT (code); verify checkpoint card |
+| **faster-whisper** (`base`) | CTranslate2 Whisper ASR | MIT |
+| **Sentence-Transformers** (`all-MiniLM-L6-v2`) | Speech transcript embeddings | Apache-2.0 |
+| **CLAP** (`laion/larger_clap_general`, optional) | Non-speech audio event embeddings | Apache-2.0 / CC0-1.0 (verify dataset cards before redistribution) |
+| **FAISS** (`faiss-cpu`) | Exact vector similarity search | MIT |
+| **OpenCV** (`opencv-python-headless`) | Decoding & scene histograms | Apache-2.0 |
+| **FFmpeg** (external binary) | Audio extraction & stream clipping | LGPL / GPL depending on your system build |
 
 ### Acknowledgements & Open-Source Models
 

@@ -25,10 +25,26 @@ class SearchResult:
     timestamp: str  # human-readable "MM:SS" or "H:MM:SS"
     score: float  # higher is better
     text: str  # matched transcript text (may be empty)
-    source: str  # "visual" | "speech" | "both"
+    source: str  # "visual" | "speech" | "both" | "sound" | "all"
 
     def clip(self, output_path: str) -> str:
         """Save a short clip of this result to output_path. Returns the path."""
         from videosdk.video.clipper import cut_clip
 
         return cut_clip(self.video, self.start, self.end, output_path)
+
+
+@dataclass(frozen=True)
+class Chapter:
+    """A logical chapter boundary detected within an indexed video."""
+
+    index: int
+    title: str
+    start: float
+    end: float
+    timestamp: str
+
+    @property
+    def duration(self) -> float:
+        """Duration of this chapter in seconds."""
+        return max(0.0, self.end - self.start)

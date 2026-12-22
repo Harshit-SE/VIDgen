@@ -120,6 +120,80 @@ class CLIPEncoder:
 
         return np.asarray(features.cpu().to(torch.float32).numpy(), dtype=np.float32)
 
+    def encode_image(self, image: str | Path | Image.Image | np.ndarray) -> np.ndarray:
+        """Encode a single reference image into an L2-normalized 1x512 vector.
+
+        Args:
+            image: Image file path, PIL Image, or uint8 RGB numpy array (H, W, 3).
+
+        Returns:
+            2D numpy array of shape (1, clip_dim) with dtype float32.
+        """
+        if self.model is None or self.preprocess is None:
+            self.load()
+
+        if isinstance(image, (str, Path)):
+            img_path = Path(image)
+            if not img_path.is_file():
+                raise FileNotFoundError(f"Query image not found: {img_path}")
+            with Image.open(img_path) as opened:
+                pil_img = opened.convert("RGB")
+        elif isinstance(image, Image.Image):
+            pil_img = image.convert("RGB")
+        elif isinstance(image, np.ndarray):
+            pil_img = Image.fromarray(image).convert("RGB")
+        else:
+            raise TypeError(
+                "image must be a file path, PIL.Image.Image, or numpy.ndarray"
+            )
+
+        tensor = self.preprocess(pil_img).unsqueeze(0).to(self.device)
+        if self.device.type == "cuda":
+            tensor = tensor.to(torch.float16)
+
+        with torch.no_grad():
+            features = self.model.encode_image(tensor)
+            features = features / features.norm(dim=-1, keepdim=True)
+
+        return np.asarray(features.cpu().to(torch.float32).numpy(), dtype=np.float32)
+
+    def encode_query(
+        self,
+        query: str | None = None,
+        image: str | Path | Image.Image | np.ndarray | None = None,
+        image_weight: float = 0.5,
+    ) -> np.ndarray:
+        """Encode a text query, image query, or weighted multimodal blend.
+
+        Args:
+            query: Optional natural-language text query.
+            image: Optional reference image (path, PIL Image, or numpy array).
+            image_weight: Blend weight for image embedding in [0.0, 1.0] when both
+                text and image are supplied.
+
+        Returns:
+            L2-normalized 2D numpy array of shape (1, clip_dim) with dtype float32.
+        """
+        clean_query = query.strip() if query is not None else ""
+        if not clean_query and image is None:
+            raise ValueError("Provide at least one of 'query' or 'image'.")
+        if not 0.0 <= image_weight <= 1.0:
+            raise ValueError("image_weight must be between 0.0 and 1.0.")
+
+        if clean_query and image is None:
+            return self.encode_text(clean_query)
+        if image is not None and not clean_query:
+            return self.encode_image(image)
+
+        assert image is not None
+        text_vec = self.encode_text(clean_query)
+        img_vec = self.encode_image(image)
+        blended = (1.0 - image_weight) * text_vec + image_weight * img_vec
+        norm = float(np.linalg.norm(blended))
+        if norm > 1e-6:
+            blended = blended / norm
+        return np.asarray(blended, dtype=np.float32)
+
     def unload(self) -> None:
         """Explicitly purge model weights and free GPU memory."""
         self.model = None

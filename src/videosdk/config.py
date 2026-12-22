@@ -40,3 +40,10 @@ class Config:
     # Memory
     min_batch_size: int = 1
     oom_batch_shrink_factor: int = 2
+
+    # Optional non-speech audio events (CLAP)
+    clap_model_name: str = "laion/larger_clap_general"
+    clap_dim: int = 512
+    clap_sample_rate: int = 48000
+    clap_window_seconds: float = 5.0
+    clap_stride_seconds: float = 2.5

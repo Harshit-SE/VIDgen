@@ -33,6 +33,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+audio = [
+    "transformers>=4.40",
+]
 dev = [
     "psutil>=5.9",
     "pytest>=7",

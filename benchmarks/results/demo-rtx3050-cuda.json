@@ -1,0 +1,39 @@
+{
+  "device": "cuda",
+  "platform": "Windows-10-10.0.26300-SP0",
+  "python_version": "3.11.0",
+  "torch_version": "2.11.0+cu128",
+  "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "video": {
+    "duration_seconds": 81.375,
+    "width": 480,
+    "height": 854,
+    "fps": 24.0,
+    "frame_count": 1953,
+    "segments": 17
+  },
+  "total_index_seconds": 26.004,
+  "seconds_per_video_hour": 1150.42,
+  "peak_ram_bytes": 2338873344,
+  "peak_device_vram_bytes": 1597820108,
+  "peak_torch_allocated_vram_bytes": 621648896,
+  "index_bytes": 98222,
+  "index_bytes_per_video_hour": 4345305,
+  "query_latency": {
+    "visual": {
+      "mean_seconds": 2.54,
+      "median_seconds": 2.539,
+      "last_hits": 5
+    },
+    "speech": {
+      "mean_seconds": 4.285,
+      "median_seconds": 4.261,
+      "last_hits": 5
+    },
+    "both": {
+      "mean_seconds": 6.291,
+      "median_seconds": 6.302,
+      "last_hits": 5
+    }
+  }
+}

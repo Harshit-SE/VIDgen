@@ -15,7 +15,9 @@ from rich.table import Table
 
 from videosdk import VideoIndex
 from videosdk.errors import VideoSDKError
+from videosdk.export import export_results
 from videosdk.models.memory import get_gpu_memory
+from videosdk.ui import run_ui
 
 app = typer.Typer(name="videosdk", help="Search inside videos.", no_args_is_help=True)
 console = Console(highlight=False, markup=False)
@@ -46,11 +48,33 @@ def add(index_path: Path, video_path: Path, device: str = "auto") -> None:
 
 @app.command()
 def search(
-    index_path: Path, query: str, top_k: int = 5, mode: str = "both", device: str = "auto"
+    index_path: Path,
+    query: str = typer.Argument("", help="Natural-language text query (optional with --image)."),
+    top_k: int = 5,
+    mode: str = "both",
+    device: str = "auto",
+    image: Path | None = typer.Option(  # noqa: B008
+        None,
+        "--image",
+        help="Optional reference image path for reverse visual search.",
+    ),
+    image_weight: float = typer.Option(
+        0.5,
+        "--image-weight",
+        help="Blend weight for --image when combined with text (0.0 to 1.0).",
+    ),
 ) -> None:
-    """Search indexed videos for a visual or spoken moment."""
+    """Search indexed videos for a visual, spoken, sound, or image-matched moment."""
     with _error_output():
-        results = _existing(index_path, device).search(query, top_k, mode)
+        if not query.strip() and image is None:
+            raise ValueError("Provide a text query, --image, or both.")
+        results = _existing(index_path, device).search(
+            query,
+            top_k,
+            mode,
+            image=image,
+            image_weight=image_weight,
+        )
         if not results:
             typer.echo("No matches found.")
             return
@@ -60,6 +84,36 @@ def search(
                 result.video, result.timestamp, result.source, f"{result.score:.5f}", result.text
             )
         console.print(table)
+
+
+@app.command()
+def export(
+    index_path: Path,
+    query: str,
+    output_path: Path = typer.Option(..., "--output", "-o", help="Destination file path."),  # noqa: B008
+    format: str = typer.Option("srt", "--format", "-f", help="srt|vtt|edl|fcpxml|csv|json"),
+    top_k: int = 10,
+    mode: str = "both",
+    device: str = "auto",
+    fps: float = 30.0,
+) -> None:
+    """Search an index and export results to SRT, VTT, EDL, FCPXML, CSV, or JSON."""
+    with _error_output():
+        results = _existing(index_path, device).search(query, top_k=top_k, mode=mode)
+        saved = export_results(results, format=format, output_path=output_path, fps=fps)
+        typer.echo(f"Exported {len(results)} result(s) to {saved}")
+
+
+@app.command()
+def ui(
+    index_path: Path,
+    host: str = "127.0.0.1",
+    port: int = 7860,
+    device: str = "auto",
+) -> None:
+    """Launch the embedded zero-Node local Web UI for searching an index."""
+    with _error_output():
+        run_ui(_existing(index_path, device), host=host, port=port)
 
 
 @app.command("list")
